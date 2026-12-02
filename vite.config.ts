@@ -33,6 +33,12 @@ export default defineConfig(() => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    css: {
+      // Tailwind CSS v4 is handled by @tailwindcss/vite; empty inline PostCSS config prevents parent-directory probing
+      postcss: {
+        plugins: [],
+      },
+    },
     build: {
       chunkSizeWarningLimit: 700,
       rolldownOptions: {

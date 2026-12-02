@@ -198,9 +198,9 @@ export function Galaxy3DViewport({
       )}
 
       {/* Top-Left Inspector Card: Selected Planet (P01–P13) OR Selected Landmark (Bright Archival Paper — Zero Black) */}
-      <div className="pointer-events-none absolute top-5 left-5 z-10 w-[348px] max-w-[calc(100vw-2.5rem)]">
+      <div className="pointer-events-none absolute top-4 left-4 z-10 w-[340px] max-w-[calc(100vw-2rem)]">
         {selectedPlanetId ? (
-          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md">
+          <div className="pointer-events-auto max-h-[calc(100vh-248px)] overflow-y-auto rounded-md">
             <PlanetInspectorCard
               selectedPlanetId={selectedPlanetId}
               onSelectPlanet={handleSelectPlanet}
@@ -212,7 +212,7 @@ export function Galaxy3DViewport({
             />
           </div>
         ) : selectedLandmark ? (
-          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md border border-[#d4af37] bg-[#F8F9FA]/96 px-4 py-3.5 text-[#144338] shadow-[0_12px_32px_rgba(20,67,56,0.22)]">
+          <div className="pointer-events-auto max-h-[calc(100vh-248px)] overflow-y-auto rounded-md border border-[#d4af37] bg-[#F8F9FA]/96 px-4 py-3.5 text-[#144338] shadow-[0_12px_32px_rgba(20,67,56,0.22)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[#7c6318] font-semibold">
@@ -340,8 +340,8 @@ export function Galaxy3DViewport({
         {/* Main Horizontal Control Surface */}
         <div className="w-full rounded-md border border-[#d4af37] bg-[#FFFFFF]/96 px-4 py-3 text-[#144338] shadow-[0_14px_36px_rgba(20,67,56,0.24)] space-y-2.5">
           {/* Row 1: Mode Switch (Galactic Landmarks vs 13 Planets P01–P13) + Quick-Jump Bar */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-0.5 p-0.5 rounded border border-[#dce5e1] bg-[#edf3f0] shrink-0">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <div className="relative z-10 flex items-center gap-0.5 p-0.5 rounded border border-[#dce5e1] bg-[#edf3f0] shrink-0">
               <button
                 type="button"
                 onClick={() => setPresetMode('landmarks')}
@@ -366,7 +366,7 @@ export function Galaxy3DViewport({
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 min-w-0">
+            <div className="flex-1 flex items-center gap-1.5 overflow-x-auto pb-0.5 min-w-0">
               <button
                 type="button"
                 onClick={handleResetView}

@@ -354,7 +354,7 @@ function createNebulaClouds(glowTex: THREE.CanvasTexture): THREE.Points {
   return clouds;
 }
 
-function createDeepBackgroundStars(): THREE.Points {
+function createDeepBackgroundStars(glowTex: THREE.CanvasTexture): THREE.Points {
   const count = 2400;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
@@ -392,12 +392,14 @@ function createDeepBackgroundStars(): THREE.Points {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
   const mat = new THREE.PointsMaterial({
-    size: 1.05,
+    size: 1.45,
+    map: glowTex,
     vertexColors: true,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.9,
     depthWrite: false,
     fog: false,
+    blending: THREE.AdditiveBlending,
   });
 
   return new THREE.Points(geo, mat);
@@ -468,7 +470,8 @@ function createSpiralSporeCrystalSwarm(): THREE.InstancedMesh {
  */
 function createTwinCoreLoomGroup(
   isSoftwareGl: boolean,
-  mineralBump: THREE.CanvasTexture
+  mineralBump: THREE.CanvasTexture,
+  glowTex: THREE.CanvasTexture
 ): {
   group: THREE.Group;
   shearWeavers: THREE.Group;
@@ -704,10 +707,11 @@ function createTwinCoreLoomGroup(
   const crownSpiral = new THREE.Points(
     crownGeo,
     new THREE.PointsMaterial({
-      size: 0.42,
+      size: 0.72,
+      map: glowTex,
       vertexColors: true,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.68,
       depthWrite: false,
       fog: false,
       blending: THREE.AdditiveBlending,
@@ -1109,7 +1113,7 @@ export function initGalaxyScene(
   const sporeCrystalSwarm = createSpiralSporeCrystalSwarm();
   galaxyDiskGroup.add(sporeCrystalSwarm);
 
-  const bgStars = createDeepBackgroundStars();
+  const bgStars = createDeepBackgroundStars(glowTex);
   scene.add(bgStars);
 
   // Hero Models: Point 0 ("Zero Stillness Core") anchored at [0, 0, 0], Andromeda M31* Twin-Core at [0, 22.5, 0]
@@ -1123,7 +1127,8 @@ export function initGalaxyScene(
 
   const { group: twinCoreGroup, shearWeavers, accretionDisk } = createTwinCoreLoomGroup(
     isSoftwareGl,
-    mineralBump
+    mineralBump,
+    glowTex
   );
   twinCoreGroup.position.set(0, 22.5, 0);
   scene.add(twinCoreGroup);
@@ -1178,7 +1183,7 @@ export function initGalaxyScene(
       lm.shortLabel,
       lm.id === 'aeiloria-cosmos' ? 'POINT-0 CORE' : lm.gateId.split('·')[0].trim(),
       lm.accentHex,
-      6.4
+      4.9
     );
     const yOffset =
       lm.id === 'aeiloria-cosmos'
@@ -1332,12 +1337,12 @@ export function initGalaxyScene(
     }
 
     // Floating 3D Planet Label Sprite
-    const labelYOffset = radius + 1.35;
+    const labelYOffset = radius + 1.2;
     const { sprite: pLabel, texture: pLabelTex } = createLabelSprite(
       `${planet.id} · ${planet.name}`,
       planet.gate,
       planet.accentColor,
-      isCrownWorld ? 5.8 : 4.5
+      isCrownWorld ? 3.8 : 3.3
     );
     pLabel.position.set(
       planet.galaxyPosition[0],
