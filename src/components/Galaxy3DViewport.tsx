@@ -431,7 +431,7 @@ export function Galaxy3DViewport({
                 { key: 'showLabels' as const, label: '3D Labels' },
                 { key: 'showKathara' as const, label: 'Kathara Spine' },
                 { key: 'showConduits' as const, label: 'felix.null Telemetry' },
-                { key: 'showNebula' as const, label: 'Nebula Dust' },
+                { key: 'showNebula' as const, label: 'Stardust & Nebula' },
               ].map((toggle) => {
                 const active = options[toggle.key];
                 return (

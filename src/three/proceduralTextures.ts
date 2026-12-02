@@ -26,6 +26,76 @@ export function createSoftGlowTexture(maxAnisotropy = 1): THREE.CanvasTexture {
   return tex;
 }
 
+export function createNebulaWispTexture(maxAnisotropy = 1): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  // Soft central core
+  const centerGrad = ctx.createRadialGradient(
+    size * 0.5,
+    size * 0.5,
+    size * 0.02,
+    size * 0.5,
+    size * 0.5,
+    size * 0.48
+  );
+  centerGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+  centerGrad.addColorStop(0.32, 'rgba(255, 255, 255, 0.34)');
+  centerGrad.addColorStop(0.68, 'rgba(255, 255, 255, 0.08)');
+  centerGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+  ctx.fillStyle = centerGrad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Asymmetric wispy stardust lobes so rotated sprites look organic & cloudlike
+  let seed = 61429;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2 + (rand() - 0.5) * 0.45;
+    const dist = (0.08 + rand() * 0.22) * size;
+    const cx = size * 0.5 + Math.cos(angle) * dist;
+    const cy = size * 0.5 + Math.sin(angle) * dist;
+    const r = (0.12 + rand() * 0.16) * size;
+    const alpha = 0.09 + rand() * 0.12;
+
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+    g.addColorStop(0.55, `rgba(255, 255, 255, ${(alpha * 0.35).toFixed(3)})`);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle fine stardust pinpoints embedded inside the cloud puff
+  for (let i = 0; i < 24; i++) {
+    const angle = rand() * Math.PI * 2;
+    const dist = Math.pow(rand(), 0.7) * size * 0.34;
+    const x = size * 0.5 + Math.cos(angle) * dist;
+    const y = size * 0.5 + Math.sin(angle) * dist;
+    const pr = 0.8 + rand() * 1.4;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(0.25 + rand() * 0.4).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, pr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function createContactShadowTexture(maxAnisotropy = 1): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');

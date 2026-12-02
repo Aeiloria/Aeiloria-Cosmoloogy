@@ -5,6 +5,8 @@ import { GALAXY_LANDMARKS, GALAXY_OVERVIEW_CAMERA, GalaxyLandmark } from '../dat
 import { AEILORIA_PLANETS } from '../data/atlasData';
 import {
   createMineralBumpTexture,
+  createNebulaWispTexture,
+  createOceanWaveBumpTexture,
   createSoftGlowTexture,
   detectSoftwareWebGL,
 } from './proceduralTextures';
@@ -158,22 +160,24 @@ function createGalaxyStarField(): {
   points: THREE.Points;
   material: THREE.ShaderMaterial;
 } {
-  const count = 20000;
+  const count = 26000;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
   const phases = new Float32Array(count);
+  const sparkles = new Float32Array(count);
 
-  const cCoreGold = new THREE.Color('#ffe39f');
-  const cPink = new THREE.Color('#ff4da6');
-  const cCyan = new THREE.Color('#00cfe8');
-  const cAzul = new THREE.Color('#2b82ff');
-  const cPurple = new THREE.Color('#8b5cf6');
-  const cEmerald = new THREE.Color('#22c55e');
+  const cCoreGold = new THREE.Color('#ffe8ad');
+  const cPearl = new THREE.Color('#e0f4ff');
+  const cPink = new THREE.Color('#ff5cb0');
+  const cCyan = new THREE.Color('#00dff5');
+  const cAzul = new THREE.Color('#3b8eff');
+  const cPurple = new THREE.Color('#a78bfa');
+  const cEmerald = new THREE.Color('#34d399');
   const cTemp = new THREE.Color();
 
   const arms = 4;
-  const maxRadius = 38;
+  const maxRadius = 39;
 
   // Deterministic pseudo-random generator for stable, crisp galaxy composition
   let seed = 13379;
@@ -184,7 +188,7 @@ function createGalaxyStarField(): {
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
-    const isHalo = i > count * 0.88;
+    const isHalo = i > count * 0.87;
 
     let x = 0;
     let y = 0;
@@ -193,25 +197,25 @@ function createGalaxyStarField(): {
 
     if (isHalo) {
       // Spherical halo stars & subtle tidal stream (keep clear eye around Point 0)
-      const r = 12 + Math.pow(rand(), 0.72) * 34;
+      const r = 12.5 + Math.pow(rand(), 0.72) * 35;
       const theta = rand() * Math.PI * 2;
       const phi = Math.acos(2 * rand() - 1);
       x = r * Math.sin(phi) * Math.cos(theta);
-      y = r * Math.cos(phi) * 0.42;
+      y = r * Math.cos(phi) * 0.44;
       z = r * Math.sin(phi) * Math.sin(theta);
       radiusNorm = Math.min(1, r / maxRadius);
     } else {
       const armIndex = i % arms;
-      // Carve a clean central eye (r >= 4.6) so Point 0 (Paramecia, Triquel, Whisperwoods) stays crisp and unobstructed
-      const r = 4.6 + Math.pow(rand(), 1.48) * (maxRadius - 4.6);
+      // Carve a clean central eye (r >= 5.2) so Point 0 and its orbital sanctuary stay crisp
+      const r = 5.2 + Math.pow(rand(), 1.44) * (maxRadius - 5.2);
       radiusNorm = r / maxRadius;
       const spinAngle = r * 0.245;
       const branchAngle = (armIndex / arms) * Math.PI * 2;
 
-      const spread = (0.38 + radiusNorm * 1.8) * (rand() < 0.78 ? 0.62 : 1.55);
+      const spread = (0.4 + radiusNorm * 1.85) * (rand() < 0.76 ? 0.58 : 1.6);
       const rx = (rand() - 0.5) * spread * 2.2;
       const rz = (rand() - 0.5) * spread * 2.2;
-      const ry = (rand() - 0.5) * (1.4 * Math.exp(-radiusNorm * 1.8) + 0.28) * 1.85;
+      const ry = (rand() - 0.5) * (1.45 * Math.exp(-radiusNorm * 1.75) + 0.3) * 1.85;
 
       x = Math.cos(branchAngle + spinAngle) * r + rx;
       y = ry;
@@ -223,28 +227,37 @@ function createGalaxyStarField(): {
     positions[i3 + 2] = z;
 
     // Color blend following Aeiloria's photonic spore & celestial spectrum
-    if (radiusNorm < 0.18) {
-      cTemp.copy(cCoreGold).lerp(cPink, rand() * 0.35);
-    } else if (radiusNorm < 0.52) {
+    if (radiusNorm < 0.22) {
       const pick = rand();
-      if (pick < 0.38) cTemp.copy(cCyan);
-      else if (pick < 0.65) cTemp.copy(cPink);
-      else if (pick < 0.85) cTemp.copy(cAzul);
-      else cTemp.copy(cCoreGold);
+      if (pick < 0.48) cTemp.copy(cCoreGold).lerp(cPearl, rand() * 0.35);
+      else if (pick < 0.78) cTemp.copy(cCyan);
+      else cTemp.copy(cPink);
+    } else if (radiusNorm < 0.56) {
+      const pick = rand();
+      if (pick < 0.34) cTemp.copy(cCyan);
+      else if (pick < 0.58) cTemp.copy(cPink);
+      else if (pick < 0.78) cTemp.copy(cAzul);
+      else if (pick < 0.9) cTemp.copy(cCoreGold);
+      else cTemp.copy(cPearl);
     } else {
       const pick = rand();
-      if (pick < 0.42) cTemp.copy(cAzul);
-      else if (pick < 0.72) cTemp.copy(cPurple);
-      else if (pick < 0.9) cTemp.copy(cCyan);
-      else cTemp.copy(cEmerald);
+      if (pick < 0.38) cTemp.copy(cAzul);
+      else if (pick < 0.66) cTemp.copy(cPurple);
+      else if (pick < 0.84) cTemp.copy(cCyan);
+      else if (pick < 0.94) cTemp.copy(cEmerald);
+      else cTemp.copy(cPearl);
     }
 
     colors[i3] = cTemp.r;
     colors[i3 + 1] = cTemp.g;
     colors[i3 + 2] = cTemp.b;
 
-    sizes[i] = (0.75 + Math.pow(rand(), 2.8) * 3.8) * (1.25 - radiusNorm * 0.45);
+    const isBrightStar = rand() < 0.14;
+    sizes[i] = isBrightStar
+      ? (2.4 + rand() * 2.8) * (1.2 - radiusNorm * 0.35)
+      : (0.72 + Math.pow(rand(), 2.4) * 2.4) * (1.22 - radiusNorm * 0.42);
     phases[i] = rand() * Math.PI * 2;
+    sparkles[i] = isBrightStar ? 1.0 : 0.0;
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -252,6 +265,7 @@ function createGalaxyStarField(): {
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geometry.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
   geometry.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geometry.setAttribute('aSparkle', new THREE.BufferAttribute(sparkles, 1));
 
   const material = new THREE.ShaderMaterial({
     uniforms: {
@@ -261,30 +275,45 @@ function createGalaxyStarField(): {
     vertexShader: `
       attribute float aSize;
       attribute float aPhase;
+      attribute float aSparkle;
       varying vec3 vColor;
       varying float vTwinkle;
+      varying float vSparkle;
       uniform float uTime;
       uniform float uPixelRatio;
 
       void main() {
         vColor = color;
-        vTwinkle = 0.78 + 0.22 * sin(uTime * 1.8 + aPhase);
+        vSparkle = aSparkle;
+        float rate = mix(1.6, 2.8, aSparkle);
+        vTwinkle = 0.74 + 0.26 * sin(uTime * rate + aPhase);
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
-        gl_PointSize = aSize * uPixelRatio * (165.0 / max(10.0, -mvPosition.z));
-        gl_PointSize = clamp(gl_PointSize, 1.5, 22.0);
+        gl_PointSize = aSize * uPixelRatio * (175.0 / max(10.0, -mvPosition.z));
+        gl_PointSize = clamp(gl_PointSize, 1.4, 26.0);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
     fragmentShader: `
       varying vec3 vColor;
       varying float vTwinkle;
+      varying float vSparkle;
 
       void main() {
-        float dist = distance(gl_PointCoord, vec2(0.5));
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float dist = length(uv);
         if (dist > 0.5) discard;
-        float core = smoothstep(0.5, 0.04, dist);
-        float alpha = pow(core, 2.3) * vTwinkle * 0.88;
-        vec3 col = mix(vColor, vec3(1.0, 0.98, 0.94), pow(core, 4.5) * 0.55);
+
+        float core = smoothstep(0.5, 0.03, dist);
+        float baseGlow = pow(core, 2.35);
+
+        // Delicate 4-point optical diffraction glint on hero stars
+        float ax = exp(-abs(uv.x) * 26.0) * exp(-abs(uv.y) * 5.2);
+        float ay = exp(-abs(uv.y) * 26.0) * exp(-abs(uv.x) * 5.2);
+        float crossGlint = (ax + ay) * 0.52 * vSparkle;
+
+        float intensity = clamp(baseGlow + crossGlint, 0.0, 1.0);
+        float alpha = intensity * vTwinkle * 0.92;
+        vec3 col = mix(vColor, vec3(1.0, 0.985, 0.94), pow(core, 4.0) * 0.62 + crossGlint * 0.45);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -300,18 +329,25 @@ function createGalaxyStarField(): {
   return { points, material };
 }
 
-function createNebulaClouds(glowTex: THREE.CanvasTexture): THREE.Points {
-  const count = 900;
+function createNebulaClouds(wispTex: THREE.CanvasTexture): {
+  points: THREE.Points;
+  material: THREE.ShaderMaterial;
+} {
+  const count = 1400;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const angles = new Float32Array(count);
+  const phases = new Float32Array(count);
 
   const palette = [
-    new THREE.Color('#ff4da6'),
-    new THREE.Color('#00cfe8'),
-    new THREE.Color('#7c3aed'),
-    new THREE.Color('#1a73e8'),
+    new THREE.Color('#ff5ab0'),
+    new THREE.Color('#00d6ee'),
+    new THREE.Color('#8b5cf6'),
+    new THREE.Color('#257cff'),
     new THREE.Color('#22c55e'),
-    new THREE.Color('#d4af37'),
+    new THREE.Color('#e0ba4c'),
+    new THREE.Color('#38bdf8'),
   ];
 
   let seed = 88421;
@@ -321,37 +357,281 @@ function createNebulaClouds(glowTex: THREE.CanvasTexture): THREE.Points {
   };
 
   for (let i = 0; i < count; i++) {
-    const arm = i % 4;
-    const r = 6.2 + Math.pow(rand(), 1.2) * 29;
-    const angle = (arm / 4) * Math.PI * 2 + r * 0.245 + (rand() - 0.5) * 0.5;
-    positions[i * 3] = Math.cos(angle) * r;
-    positions[i * 3 + 1] = (rand() - 0.5) * 2.0;
-    positions[i * 3 + 2] = Math.sin(angle) * r;
+    const isInnerCradle = i < 220;
+    if (isInnerCradle) {
+      // Soft luminous golden-cyan stardust veil cradling Point 0 outside its gimbal rings
+      const r = 5.8 + rand() * 5.2;
+      const angle = rand() * Math.PI * 2;
+      positions[i * 3] = Math.cos(angle) * r;
+      positions[i * 3 + 1] = (rand() - 0.5) * 1.5;
+      positions[i * 3 + 2] = Math.sin(angle) * r;
 
-    const c = palette[Math.floor(rand() * palette.length)];
-    colors[i * 3] = c.r;
-    colors[i * 3 + 1] = c.g;
-    colors[i * 3 + 2] = c.b;
+      const c = rand() < 0.45 ? palette[5] : rand() < 0.8 ? palette[1] : palette[4];
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+
+      sizes[i] = 4.2 + rand() * 4.5;
+    } else {
+      const arm = i % 4;
+      const r = 7.4 + Math.pow(rand(), 1.18) * 29.5;
+      const angle = (arm / 4) * Math.PI * 2 + r * 0.245 + (rand() - 0.5) * 0.55;
+      positions[i * 3] = Math.cos(angle) * r;
+      positions[i * 3 + 1] = (rand() - 0.5) * (2.2 * Math.exp(-r / 34) + 0.55);
+      positions[i * 3 + 2] = Math.sin(angle) * r;
+
+      const c = palette[Math.floor(rand() * palette.length)];
+      colors[i * 3] = c.r;
+      colors[i * 3 + 1] = c.g;
+      colors[i * 3 + 2] = c.b;
+
+      sizes[i] = 5.5 + rand() * 8.5;
+    }
+
+    angles[i] = rand() * Math.PI * 2;
+    phases[i] = rand() * Math.PI * 2;
   }
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aAngle', new THREE.BufferAttribute(angles, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
 
-  const mat = new THREE.PointsMaterial({
-    size: 5.2,
-    map: glowTex,
-    vertexColors: true,
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: wispTex },
+      uTime: { value: 0 },
+      uPixelRatio: { value: 1 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAngle;
+      attribute float aPhase;
+      varying vec3 vColor;
+      varying float vAngle;
+      varying float vAlpha;
+      uniform float uTime;
+      uniform float uPixelRatio;
+
+      void main() {
+        vColor = color;
+        vAngle = aAngle + uTime * 0.045 * (mod(aPhase, 2.0) - 1.0);
+        vAlpha = 0.14 + 0.06 * sin(uTime * 0.55 + aPhase);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (260.0 / max(14.0, -mvPosition.z));
+        gl_PointSize = clamp(gl_PointSize, 8.0, 150.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      varying vec3 vColor;
+      varying float vAngle;
+      varying float vAlpha;
+
+      void main() {
+        vec2 centered = gl_PointCoord - vec2(0.5);
+        float c = cos(vAngle);
+        float s = sin(vAngle);
+        vec2 rotUv = vec2(centered.x * c - centered.y * s, centered.x * s + centered.y * c) + vec2(0.5);
+        vec4 tex = texture2D(uMap, rotUv);
+        float alpha = tex.a * vAlpha;
+        if (alpha < 0.004) discard;
+        gl_FragColor = vec4(vColor * tex.rgb, alpha);
+      }
+    `,
     transparent: true,
-    opacity: 0.22,
     depthWrite: false,
     fog: false,
     blending: THREE.AdditiveBlending,
+    vertexColors: true,
   });
 
-  const clouds = new THREE.Points(geo, mat);
+  const clouds = new THREE.Points(geo, material);
   clouds.frustumCulled = false;
-  return clouds;
+  return { points: clouds, material };
+}
+
+/**
+ * Dedicated Point 0 GPU-Animated Stardust Halo & Dual-Helix Partiki Veil (4,200 motes)
+ * Swirling cleanly around Point 0 (r = 3.1..9.8) with zero CPU per-particle loops.
+ */
+function createPointZeroStardust(): {
+  points: THREE.Points;
+  material: THREE.ShaderMaterial;
+} {
+  const count = 4200;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const speeds = new Float32Array(count);
+  const phases = new Float32Array(count);
+  const bobAmps = new Float32Array(count);
+
+  const cGold = new THREE.Color('#ffe599');
+  const cCyan = new THREE.Color('#00e5ff');
+  const cAqua = new THREE.Color('#5eead4');
+  const cEmerald = new THREE.Color('#34d399');
+  const cOrchid = new THREE.Color('#ff79c6');
+  const cPearl = new THREE.Color('#f0fdfa');
+  const cTemp = new THREE.Color();
+
+  let seed = 29471;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const isInnerShell = i < 1300;
+    const isRibbonStream = !isInnerShell && i < 3100;
+
+    if (isInnerShell) {
+      // Shimmering Zero-Stillness Partiki aura cradling Paramecia & its Dual-Layer Covenant rings
+      const r = 3.25 + Math.pow(rand(), 0.85) * 2.15;
+      const theta = rand() * Math.PI * 2;
+      const elev = (rand() - 0.5) * Math.PI * 0.72;
+      positions[i3] = Math.cos(theta) * Math.cos(elev) * r;
+      positions[i3 + 1] = Math.sin(elev) * r * 0.78;
+      positions[i3 + 2] = Math.sin(theta) * Math.cos(elev) * r;
+
+      const pick = rand();
+      if (pick < 0.42) cTemp.copy(cCyan);
+      else if (pick < 0.74) cTemp.copy(cGold);
+      else if (pick < 0.9) cTemp.copy(cAqua);
+      else cTemp.copy(cPearl);
+
+      sizes[i] = 0.85 + Math.pow(rand(), 2.1) * 2.4;
+      speeds[i] = 0.14 + (1.0 - (r - 3.25) / 2.2) * 0.16;
+      bobAmps[i] = 0.08 + rand() * 0.14;
+    } else if (isRibbonStream) {
+      // Two luminous interwoven spiral stardust streams sweeping from Point 0 out toward P01–P04
+      const stream = i % 2;
+      const t = rand();
+      const r = 5.35 + t * 4.45;
+      const spiralAngle = stream * Math.PI + t * Math.PI * 2.35 + (rand() - 0.5) * 0.58;
+      const ribbonY = Math.sin(spiralAngle * 2.0 + stream * Math.PI) * 0.55 + (rand() - 0.5) * 0.72;
+      positions[i3] = Math.cos(spiralAngle) * r;
+      positions[i3 + 1] = ribbonY;
+      positions[i3 + 2] = Math.sin(spiralAngle) * r;
+
+      const pick = rand();
+      if (stream === 0) {
+        if (pick < 0.52) cTemp.copy(cGold);
+        else if (pick < 0.82) cTemp.copy(cPearl);
+        else cTemp.copy(cOrchid);
+      } else {
+        if (pick < 0.52) cTemp.copy(cCyan);
+        else if (pick < 0.82) cTemp.copy(cEmerald);
+        else cTemp.copy(cAqua);
+      }
+
+      sizes[i] = 0.95 + Math.pow(rand(), 2.2) * 2.95;
+      speeds[i] = 0.055 + (1.0 - t) * 0.11;
+      bobAmps[i] = 0.12 + rand() * 0.18;
+    } else {
+      // Ethereal diamond-dust cloud gently filling the sanctuary halo (r = 5.2..9.8)
+      const r = 5.2 + Math.pow(rand(), 0.9) * 4.6;
+      const theta = rand() * Math.PI * 2;
+      const y = (rand() - 0.5) * (2.6 * Math.exp(-(r - 5.0) * 0.2) + 0.65);
+      positions[i3] = Math.cos(theta) * r;
+      positions[i3 + 1] = y;
+      positions[i3 + 2] = Math.sin(theta) * r;
+
+      const pick = rand();
+      if (pick < 0.3) cTemp.copy(cGold);
+      else if (pick < 0.58) cTemp.copy(cCyan);
+      else if (pick < 0.78) cTemp.copy(cOrchid);
+      else if (pick < 0.92) cTemp.copy(cEmerald);
+      else cTemp.copy(cPearl);
+
+      sizes[i] = 0.75 + Math.pow(rand(), 2.6) * 2.7;
+      speeds[i] = 0.045 + rand() * 0.085;
+      bobAmps[i] = 0.1 + rand() * 0.22;
+    }
+
+    colors[i3] = cTemp.r;
+    colors[i3 + 1] = cTemp.g;
+    colors[i3 + 2] = cTemp.b;
+    phases[i] = rand() * Math.PI * 2;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geo.setAttribute('aBobAmp', new THREE.BufferAttribute(bobAmps, 1));
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uOrbitTime: { value: 0 },
+      uPixelRatio: { value: 1 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aSpeed;
+      attribute float aPhase;
+      attribute float aBobAmp;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vSpark;
+      uniform float uTime;
+      uniform float uOrbitTime;
+      uniform float uPixelRatio;
+
+      void main() {
+        vColor = color;
+        float angle = uOrbitTime * aSpeed;
+        float ca = cos(angle);
+        float sa = sin(angle);
+        vec3 p = position;
+        vec3 rotated = vec3(
+          p.x * ca + p.z * sa,
+          p.y + sin(uTime * 1.15 + aPhase) * aBobAmp,
+          -p.x * sa + p.z * ca
+        );
+        vTwinkle = 0.62 + 0.38 * sin(uTime * 2.5 + aPhase * 1.7);
+        vSpark = step(2.05, aSize);
+        vec4 mvPosition = modelViewMatrix * vec4(rotated, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (165.0 / max(6.0, -mvPosition.z));
+        gl_PointSize = clamp(gl_PointSize, 1.4, 24.0);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vSpark;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float dist = length(uv);
+        if (dist > 0.5) discard;
+
+        float halo = pow(smoothstep(0.5, 0.04, dist), 2.15);
+        float glint = (exp(-abs(uv.x) * 24.0) * exp(-abs(uv.y) * 5.0)
+                     + exp(-abs(uv.y) * 24.0) * exp(-abs(uv.x) * 5.0)) * 0.48 * vSpark;
+        float strength = clamp(halo + glint, 0.0, 1.0);
+        vec3 col = mix(vColor, vec3(1.0, 0.99, 0.95), pow(halo, 3.2) * 0.55 + glint * 0.45);
+        gl_FragColor = vec4(col, strength * vTwinkle * 0.9);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+    vertexColors: true,
+  });
+
+  const points = new THREE.Points(geo, material);
+  points.frustumCulled = false;
+  return { points, material };
 }
 
 function createDeepBackgroundStars(glowTex: THREE.CanvasTexture): THREE.Points {
@@ -724,143 +1004,653 @@ function createTwinCoreLoomGroup(
 }
 
 /**
- * Composite 8-part Hero Model: Aeiloria Living Cosmos Orb
- * Paramecia sentient ocean shell + distinct Triquel island + Rootspire crystalline needle
- * + SEPARATE Whisperwoods emerald island + Dual-Layer Covenant antique-gold & cyan gimbal rings.
+ * Composite 12-part Hero Model: Point 0 ("Zero Stillness Core") — Aeiloria Living Cosmos Orb
+ * Paramecia sentient ocean with wave-textured clearcoat + Fresnel atmospheric aura
+ * + Sculpted Triquel island (Rootspire fluted spire + Emberstates ridge prism)
+ * + SEPARATE Whisperwoods emerald island (multi-canopy mycelial grove) across open water
+ * + Dual-Layer Covenant antique-gold & cyan gimbal rings with 12 Star Gate calibration nodes.
  */
 function createAeiloriaWorldGroup(
   isSoftwareGl: boolean,
-  mineralBump: THREE.CanvasTexture
+  mineralBump: THREE.CanvasTexture,
+  oceanWaveBump: THREE.CanvasTexture
 ): {
   group: THREE.Group;
-  covenantRingA: THREE.Mesh;
-  covenantRingB: THREE.Mesh;
+  covenantRingA: THREE.Group;
+  covenantRingB: THREE.Group;
+  innerMeridianRing: THREE.Mesh;
 } {
   const group = new THREE.Group();
 
-  // 1. Paramecia Sentient Primordial Ocean Sphere (crisp clearcoat teal-emerald, zero expensive transmission pass)
+  const goldMat = new THREE.MeshPhysicalMaterial({
+    color: '#d4af37',
+    metalness: 0.92,
+    roughness: 0.18,
+    clearcoat: 0.5,
+    emissive: '#59420b',
+    emissiveIntensity: 0.38,
+  });
+
+  const cyanGlowMat = new THREE.MeshStandardMaterial({
+    color: '#00e0f5',
+    emissive: '#00b8d4',
+    emissiveIntensity: 1.25,
+    roughness: 0.22,
+    metalness: 0.25,
+  });
+
+  // 1. Paramecia Sentient Primordial Ocean Sphere (wave-textured clearcoat teal-emerald)
   const oceanMat = new THREE.MeshPhysicalMaterial({
-    color: '#0e787d',
-    emissive: '#094a52',
-    emissiveIntensity: 0.55,
+    color: '#0e7e84',
+    emissive: '#09505a',
+    emissiveIntensity: 0.58,
     roughness: 0.16,
     metalness: 0.14,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.1,
+    clearcoatRoughness: 0.08,
+    bumpMap: oceanWaveBump,
+    bumpScale: 0.045,
   });
-  const parameciaOrb = new THREE.Mesh(new THREE.SphereGeometry(2.1, 32, 32), oceanMat);
+  const parameciaOrb = new THREE.Mesh(new THREE.SphereGeometry(2.1, 36, 36), oceanMat);
   parameciaOrb.receiveShadow = true;
   group.add(parameciaOrb);
 
-  // 2. Bioluminescent Paramecia Surface Current Belt
-  const currentBelt = new THREE.Mesh(
-    new THREE.TorusGeometry(2.14, 0.032, 8, 64),
-    new THREE.MeshStandardMaterial({
-      color: '#00cfe8',
-      emissive: '#00cfe8',
-      emissiveIntensity: 1.4,
-      roughness: 0.25,
-    })
-  );
+  // 1b. Fresnel Bioluminescent Atmospheric Limb Halo around Paramecia
+  const atmoMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uRimColor: { value: new THREE.Color('#22e5f5') },
+      uInnerColor: { value: new THREE.Color('#34d399') },
+    },
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      void main() {
+        vNormal = normalize(normalMatrix * normal);
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vViewPos = mvPos.xyz;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uRimColor;
+      uniform vec3 uInnerColor;
+      varying vec3 vNormal;
+      varying vec3 vViewPos;
+      void main() {
+        vec3 viewDir = normalize(-vViewPos);
+        float ndotv = max(0.0, dot(viewDir, vNormal));
+        float rim = pow(1.0 - ndotv, 2.8);
+        vec3 col = mix(uInnerColor, uRimColor, smoothstep(0.15, 0.85, rim));
+        gl_FragColor = vec4(col, rim * 0.58);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const atmoShell = new THREE.Mesh(new THREE.SphereGeometry(2.28, 32, 32), atmoMat);
+  group.add(atmoShell);
+
+  // 2. Bioluminescent Paramecia Surface Current Belt (twin crossing luminous sea currents)
+  const currentBelt = new THREE.Mesh(new THREE.TorusGeometry(2.14, 0.032, 8, 64), cyanGlowMat);
   currentBelt.rotation.x = Math.PI / 2.2;
   currentBelt.rotation.y = 0.35;
   group.add(currentBelt);
 
-  // 3. Island 1: TRIQUEL (Distinct raised organic landmass on western hemisphere)
-  const triquelGeo = new THREE.CylinderGeometry(0.68, 0.82, 0.22, 7);
-  const triquelMat = new THREE.MeshStandardMaterial({
-    color: '#2e6f5b',
-    roughness: 0.78,
-    metalness: 0.08,
-    bumpMap: mineralBump,
-    bumpScale: 0.05,
-  });
-  const triquelMesh = new THREE.Mesh(triquelGeo, triquelMat);
-  triquelMesh.position.set(-1.55, 0.85, 1.1);
-  triquelMesh.lookAt(0, 0, 0);
-  triquelMesh.rotateX(Math.PI / 2);
-  group.add(triquelMesh);
-
-  // 4. Rootspire Crystalline-Wood Needle rising out of Triquel
-  const rootspire = new THREE.Mesh(
-    new THREE.ConeGeometry(0.18, 1.35, 6),
+  const counterCurrent = new THREE.Mesh(
+    new THREE.TorusGeometry(2.13, 0.02, 8, 64),
     new THREE.MeshStandardMaterial({
-      color: '#a855f7',
-      emissive: '#7c3aed',
-      emissiveIntensity: 1.2,
+      color: '#5eead4',
+      emissive: '#14b8a6',
+      emissiveIntensity: 1.05,
       roughness: 0.25,
-      metalness: 0.4,
     })
   );
-  rootspire.position.set(-1.95, 1.05, 1.38);
-  rootspire.lookAt(0, 0, 0);
-  rootspire.rotateX(-Math.PI / 2);
-  group.add(rootspire);
+  counterCurrent.rotation.x = Math.PI / 1.85;
+  counterCurrent.rotation.z = -0.45;
+  group.add(counterCurrent);
 
-  // 5. Island 2: WHISPERWOODS (SEPARATE island across open Paramecia water on eastern hemisphere)
-  const whisperGeo = new THREE.CylinderGeometry(0.62, 0.74, 0.2, 8);
-  const whisperMat = new THREE.MeshStandardMaterial({
-    color: '#22c55e',
-    emissive: '#15803d',
-    emissiveIntensity: 0.45,
+  // 3. Island 1: TRIQUEL (Distinct multi-part sculpted landmass on western hemisphere)
+  const triquelAnchor = new THREE.Group();
+  triquelAnchor.position.set(-1.54, 0.86, 1.12);
+  triquelAnchor.lookAt(0, 0, 0);
+  triquelAnchor.rotateX(-Math.PI / 2);
+
+  const triquelShelfMat = new THREE.MeshStandardMaterial({
+    color: '#236350',
     roughness: 0.82,
-    metalness: 0.05,
+    metalness: 0.06,
+    bumpMap: mineralBump,
+    bumpScale: 0.06,
+  });
+  const triquelRidgeMat = new THREE.MeshStandardMaterial({
+    color: '#348369',
+    roughness: 0.72,
+    metalness: 0.1,
     bumpMap: mineralBump,
     bumpScale: 0.05,
   });
-  const whisperMesh = new THREE.Mesh(whisperGeo, whisperMat);
-  whisperMesh.position.set(1.52, 0.92, 1.08);
-  whisperMesh.lookAt(0, 0, 0);
-  whisperMesh.rotateX(Math.PI / 2);
-  group.add(whisperMesh);
+  const triquelShelf = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.86, 0.18, 9), triquelShelfMat);
+  triquelAnchor.add(triquelShelf);
+
+  const triquelHighland = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 0.2, 7), triquelRidgeMat);
+  triquelHighland.position.set(-0.08, 0.14, 0.04);
+  triquelAnchor.add(triquelHighland);
+
+  // 4. Rootspire Fluted Crystalline-Wood Needle + Golden Resonance Collar + Crown Gem
+  const rootspireGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0.01, 0.0),
+      new THREE.Vector2(0.24, 0.0),
+      new THREE.Vector2(0.17, 0.35),
+      new THREE.Vector2(0.11, 0.78),
+      new THREE.Vector2(0.04, 1.2),
+      new THREE.Vector2(0.0, 1.48),
+    ],
+    8
+  );
+  const rootspireMat = new THREE.MeshStandardMaterial({
+    color: '#a855f7',
+    emissive: '#7c3aed',
+    emissiveIntensity: 1.25,
+    roughness: 0.24,
+    metalness: 0.42,
+  });
+  const rootspire = new THREE.Mesh(rootspireGeo, rootspireMat);
+  rootspire.position.set(-0.1, 0.18, 0.02);
+  triquelAnchor.add(rootspire);
+
+  const rootCollar = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 24), goldMat);
+  rootCollar.rotation.x = Math.PI / 2;
+  rootCollar.position.set(-0.1, 0.56, 0.02);
+  triquelAnchor.add(rootCollar);
+
+  const rootCrown = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.12, 0),
+    new THREE.MeshStandardMaterial({
+      color: '#ffe599',
+      emissive: '#f5c542',
+      emissiveIntensity: 1.6,
+      roughness: 0.18,
+      metalness: 0.5,
+    })
+  );
+  rootCrown.position.set(-0.1, 1.64, 0.02);
+  triquelAnchor.add(rootCrown);
+
+  // 4b. Emberstates Eastern Ridge Sanctuary Prism on Triquel's eastern flank
+  const emberSanctuary = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldMat);
+  emberSanctuary.scale.set(0.9, 1.45, 0.9);
+  emberSanctuary.position.set(0.32, 0.2, -0.1);
+  triquelAnchor.add(emberSanctuary);
+
+  group.add(triquelAnchor);
+
+  // 5. Island 2: WHISPERWOODS (SEPARATE sculpted emerald island across open Paramecia water)
+  const whisperAnchor = new THREE.Group();
+  whisperAnchor.position.set(1.52, 0.92, 1.08);
+  whisperAnchor.lookAt(0, 0, 0);
+  whisperAnchor.rotateX(-Math.PI / 2);
+
+  const whisperBaseMat = new THREE.MeshStandardMaterial({
+    color: '#1f8a5b',
+    emissive: '#145338',
+    emissiveIntensity: 0.42,
+    roughness: 0.82,
+    metalness: 0.06,
+    bumpMap: mineralBump,
+    bumpScale: 0.05,
+  });
+  const whisperBase = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 0.18, 9), whisperBaseMat);
+  whisperAnchor.add(whisperBase);
+
+  // Layered Bioluminescent Mycelial Canopy Grove (5 organic domes + luminous spore beacon)
+  const canopyMat = new THREE.MeshStandardMaterial({
+    color: '#22c55e',
+    emissive: '#10b981',
+    emissiveIntensity: 0.65,
+    roughness: 0.48,
+    metalness: 0.1,
+  });
+  const canopySpecs: [number, number, number, number][] = [
+    [0.0, 0.2, 0.0, 0.28],
+    [-0.26, 0.14, 0.16, 0.2],
+    [0.24, 0.15, 0.14, 0.21],
+    [-0.16, 0.14, -0.22, 0.19],
+    [0.18, 0.13, -0.2, 0.17],
+  ];
+  for (const [cx, cy, cz, cr] of canopySpecs) {
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(cr, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), canopyMat);
+    cap.position.set(cx, cy, cz);
+    whisperAnchor.add(cap);
+  }
+  const whisperBeacon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.11, 12, 12),
+    new THREE.MeshStandardMaterial({
+      color: '#5eead4',
+      emissive: '#2dd4bf',
+      emissiveIntensity: 1.5,
+      roughness: 0.2,
+    })
+  );
+  whisperBeacon.position.set(0, 0.56, 0);
+  whisperAnchor.add(whisperBeacon);
+
+  group.add(whisperAnchor);
 
   // 6. Inter-Island Pink Mycelial Telemetry Arc spanning open Paramecia sea
   const telemetryArcCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-1.55, 0.98, 1.15),
-    new THREE.Vector3(0, 1.75, 1.95),
-    new THREE.Vector3(1.52, 1.02, 1.12),
+    new THREE.Vector3(-1.54, 0.98, 1.15),
+    new THREE.Vector3(0, 1.82, 2.02),
+    new THREE.Vector3(1.52, 1.04, 1.12),
   ]);
   group.add(
     new THREE.Mesh(
-      new THREE.TubeGeometry(telemetryArcCurve, 20, 0.035, 6, false),
+      new THREE.TubeGeometry(telemetryArcCurve, 24, 0.036, 6, false),
       new THREE.MeshStandardMaterial({
         color: '#ff4da6',
         emissive: '#ff4da6',
-        emissiveIntensity: 1.3,
+        emissiveIntensity: 1.35,
         roughness: 0.2,
       })
     )
   );
 
-  // 7 & 8. Dual-Layer Covenant Orbital Gimbal Rings (Antique Gold & Cyan)
-  const covenantRingA = new THREE.Mesh(
-    new THREE.TorusGeometry(3.15, 0.055, 12, 64),
-    new THREE.MeshPhysicalMaterial({
-      color: '#d4af37',
-      metalness: 0.92,
-      roughness: 0.18,
-      emissive: '#59420b',
-      emissiveIntensity: 0.35,
+  // 7. Inner Zero-Stillness Harmonic Meridian Ring
+  const innerMeridianRing = new THREE.Mesh(
+    new THREE.TorusGeometry(2.66, 0.024, 8, 64),
+    new THREE.MeshBasicMaterial({
+      color: '#f3d168',
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
     })
   );
+  innerMeridianRing.rotation.x = Math.PI / 2;
+  group.add(innerMeridianRing);
+
+  // 8. Dual-Layer Covenant Gimbal Ring A (Antique Gold Astrolabe + 12 Star Gate Nodes + 4 Clasps)
+  const covenantRingA = new THREE.Group();
   covenantRingA.rotation.x = Math.PI / 2.6;
+  const goldRingMesh = new THREE.Mesh(new THREE.TorusGeometry(3.18, 0.055, 12, 72), goldMat);
+  covenantRingA.add(goldRingMesh);
+
+  const nodeBeadGeo = new THREE.OctahedronGeometry(0.095, 0);
+  const claspGeo = new THREE.BoxGeometry(0.16, 0.26, 0.14);
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const isCardinal = i % 3 === 0;
+    const node = new THREE.Mesh(isCardinal ? claspGeo : nodeBeadGeo, isCardinal ? goldMat : cyanGlowMat);
+    node.position.set(Math.cos(a) * 3.18, Math.sin(a) * 3.18, 0);
+    node.rotation.z = a;
+    covenantRingA.add(node);
+  }
   group.add(covenantRingA);
 
-  const covenantRingB = new THREE.Mesh(
-    new THREE.TorusGeometry(3.6, 0.04, 10, 64),
-    new THREE.MeshStandardMaterial({
-      color: '#00cfe8',
-      emissive: '#00a8c6',
-      emissiveIntensity: 1.0,
-      roughness: 0.25,
-      metalness: 0.3,
-    })
-  );
+  // 9. Dual-Layer Covenant Gimbal Ring B (Cyan ConsentSignal Ring + 6 Phase-Lock Jewels)
+  const covenantRingB = new THREE.Group();
   covenantRingB.rotation.x = Math.PI / 3.4;
   covenantRingB.rotation.y = Math.PI / 4;
+  const cyanRingMesh = new THREE.Mesh(new THREE.TorusGeometry(3.68, 0.038, 10, 72), cyanGlowMat);
+  covenantRingB.add(cyanRingMesh);
+
+  const jewelGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const magentaJewelMat = new THREE.MeshStandardMaterial({
+    color: '#ff6bc0',
+    emissive: '#e04098',
+    emissiveIntensity: 1.4,
+    roughness: 0.2,
+    metalness: 0.3,
+  });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const jewel = new THREE.Mesh(jewelGeo, i % 2 === 0 ? goldMat : magentaJewelMat);
+    jewel.position.set(Math.cos(a) * 3.68, Math.sin(a) * 3.68, 0);
+    covenantRingB.add(jewel);
+  }
   group.add(covenantRingB);
 
-  return { group, covenantRingA, covenantRingB };
+  void isSoftwareGl;
+  return { group, covenantRingA, covenantRingB, innerMeridianRing };
+}
+
+interface BioSkiffOrbit {
+  pivot: THREE.Group;
+  vessel: THREE.Group;
+  radius: number;
+  speed: number;
+  phase: number;
+  bobAmp: number;
+}
+
+/**
+ * Sculpted Sanctuary Objects Orbiting Point 0 (r = 5.4..9.2 — cleanly inside P01–P04 at r = 10.5):
+ * 1. Four Cardinal Sanctuary Astrolabe Pylons (5-part composite non-human crystalline monoliths)
+ * 2. Three Sentient Bio-Vessel Skiffs gliding along inclined harmonic orbits
+ * 3. 150 Litho-Coral & Gold-Veined Stardust Shards (single InstancedMesh draw call)
+ * 4. Point 0 Engraved Astrolabe Compass Rings + 36 Radial Gold Graduation Ticks (InstancedMesh)
+ */
+function createPointZeroOrbitalObjects(
+  isSoftwareGl: boolean,
+  mineralBump: THREE.CanvasTexture,
+  glowTex: THREE.CanvasTexture
+): {
+  group: THREE.Group;
+  pylonRing: THREE.Group;
+  pylonCrystals: THREE.Mesh[];
+  shardBelt: THREE.InstancedMesh;
+  skiffs: BioSkiffOrbit[];
+} {
+  const group = new THREE.Group();
+
+  const goldMat = new THREE.MeshPhysicalMaterial({
+    color: '#d4af37',
+    metalness: 0.92,
+    roughness: 0.18,
+    clearcoat: 0.55,
+    emissive: '#59420b',
+    emissiveIntensity: 0.35,
+  });
+
+  const jadeStoneMat = new THREE.MeshStandardMaterial({
+    color: '#1b6b62',
+    roughness: 0.72,
+    metalness: 0.14,
+    bumpMap: mineralBump,
+    bumpScale: 0.06,
+  });
+
+  const nacreMat = new THREE.MeshPhysicalMaterial({
+    color: '#c8f5ee',
+    emissive: '#147a74',
+    emissiveIntensity: 0.4,
+    roughness: 0.24,
+    metalness: 0.28,
+    clearcoat: 0.9,
+  });
+
+  // 1. Engraved Equatorial Sanctuary Compass Rings (r = 6.35 & r = 8.45) + 36 Gold Ticks
+  const innerCompass = new THREE.Mesh(
+    new THREE.TorusGeometry(6.35, 0.022, 8, 96),
+    new THREE.MeshBasicMaterial({
+      color: '#5eead4',
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+    })
+  );
+  innerCompass.rotation.x = Math.PI / 2;
+  group.add(innerCompass);
+
+  const outerCompass = new THREE.Mesh(
+    new THREE.TorusGeometry(8.45, 0.024, 8, 112),
+    new THREE.MeshBasicMaterial({
+      color: '#d4af37',
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    })
+  );
+  outerCompass.rotation.x = Math.PI / 2;
+  group.add(outerCompass);
+
+  const tickCount = 36;
+  const tickGeo = new THREE.BoxGeometry(0.06, 0.035, 0.34);
+  const tickInstanced = new THREE.InstancedMesh(tickGeo, goldMat, tickCount);
+  tickInstanced.frustumCulled = false;
+  const tickDummy = new THREE.Object3D();
+  for (let i = 0; i < tickCount; i++) {
+    const a = (i / tickCount) * Math.PI * 2;
+    const isMajor = i % 3 === 0;
+    tickDummy.position.set(Math.cos(a) * 8.45, 0, Math.sin(a) * 8.45);
+    tickDummy.rotation.set(0, -a + Math.PI / 2, 0);
+    tickDummy.scale.set(isMajor ? 1.5 : 0.85, 1, isMajor ? 1.55 : 0.8);
+    tickDummy.updateMatrix();
+    tickInstanced.setMatrixAt(i, tickDummy.matrix);
+  }
+  tickInstanced.instanceMatrix.needsUpdate = true;
+  tickInstanced.computeBoundingSphere();
+  group.add(tickInstanced);
+
+  // 2. Four Cardinal Sanctuary Astrolabe Pylons (r = 6.35, 5-part non-human crystalline monoliths)
+  const pylonRing = new THREE.Group();
+  const pylonCrystals: THREE.Mesh[] = [];
+  const pylonAccents = ['#00e0f5', '#a855f7', '#22c55e', '#ff5cb0'];
+  const pylonBodyGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0.0, -0.82),
+      new THREE.Vector2(0.18, -0.52),
+      new THREE.Vector2(0.28, -0.1),
+      new THREE.Vector2(0.22, 0.42),
+      new THREE.Vector2(0.1, 0.72),
+      new THREE.Vector2(0.0, 0.92),
+    ],
+    8
+  );
+  const finGeo = new THREE.BoxGeometry(0.06, 0.96, 0.24);
+  const crystalGeo = new THREE.OctahedronGeometry(0.22, 0);
+
+  for (let i = 0; i < 4; i++) {
+    const angle = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const pylon = new THREE.Group();
+    pylon.position.set(Math.cos(angle) * 6.35, (i % 2 === 0 ? 1 : -1) * 0.45, Math.sin(angle) * 6.35);
+    pylon.lookAt(0, 0, 0);
+
+    // Part 1: Fluted nacre-jade monolith core
+    const core = new THREE.Mesh(pylonBodyGeo, jadeStoneMat);
+    pylon.add(core);
+
+    // Part 2: Twin brushed-gold lateral shroud fins
+    const finL = new THREE.Mesh(finGeo, goldMat);
+    finL.position.set(-0.26, 0.02, 0);
+    finL.rotation.z = 0.14;
+    pylon.add(finL);
+
+    const finR = new THREE.Mesh(finGeo, goldMat);
+    finR.position.set(0.26, 0.02, 0);
+    finR.rotation.z = -0.14;
+    pylon.add(finR);
+
+    // Part 3: Miniature equatorial harmonic gimbal collar
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.026, 8, 28), goldMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.12;
+    pylon.add(collar);
+
+    // Part 4: Hovering faceted Partiki resonator crystal above crown
+    const accentColor = new THREE.Color(pylonAccents[i]);
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: accentColor,
+      emissive: accentColor,
+      emissiveIntensity: 1.5,
+      roughness: 0.16,
+      metalness: 0.35,
+    });
+    const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+    crystal.position.y = 1.24;
+    crystal.scale.set(0.85, 1.45, 0.85);
+    pylon.add(crystal);
+    pylonCrystals.push(crystal);
+
+    // Part 5: Soft luminous beacon glow sprite
+    const halo = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: accentColor,
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        fog: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    halo.position.y = 1.24;
+    halo.scale.setScalar(1.9);
+    pylon.add(halo);
+
+    pylonRing.add(pylon);
+  }
+  group.add(pylonRing);
+
+  // 3. Three Sentient Bio-Vessel Skiffs gliding along smooth inclined orbits around Point 0
+  const skiffs: BioSkiffOrbit[] = [];
+  const skiffHullGeo = new THREE.LatheGeometry(
+    [
+      new THREE.Vector2(0.0, -0.58),
+      new THREE.Vector2(0.11, -0.35),
+      new THREE.Vector2(0.17, 0.0),
+      new THREE.Vector2(0.12, 0.34),
+      new THREE.Vector2(0.0, 0.56),
+    ],
+    10
+  );
+  skiffHullGeo.rotateX(Math.PI / 2);
+
+  const sailShape = new THREE.Shape();
+  sailShape.moveTo(0, 0);
+  sailShape.quadraticCurveTo(0.42, 0.12, 0.62, -0.28);
+  sailShape.quadraticCurveTo(0.24, -0.32, 0, -0.24);
+  sailShape.closePath();
+  const sailGeo = new THREE.ExtrudeGeometry(sailShape, {
+    depth: 0.025,
+    bevelEnabled: true,
+    bevelThickness: 0.01,
+    bevelSize: 0.01,
+    bevelSegments: 2,
+  });
+
+  const skiffConfigs = [
+    { radius: 5.55, speed: 0.34, phase: 0.4, tiltX: 0.24, tiltZ: -0.14, accent: '#00e5ff', bobAmp: 0.18 },
+    { radius: 7.05, speed: -0.24, phase: 2.5, tiltX: -0.2, tiltZ: 0.22, accent: '#ffe082', bobAmp: 0.24 },
+    { radius: 7.85, speed: 0.19, phase: 4.3, tiltX: 0.16, tiltZ: 0.28, accent: '#ff6bc0', bobAmp: 0.22 },
+  ];
+
+  for (const cfg of skiffConfigs) {
+    const pivot = new THREE.Group();
+    pivot.rotation.set(cfg.tiltX, 0, cfg.tiltZ);
+
+    // Whisper-thin luminous orbital flight thread
+    const track = new THREE.Mesh(
+      new THREE.TorusGeometry(cfg.radius, 0.011, 6, 84),
+      new THREE.MeshBasicMaterial({
+        color: cfg.accent,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+      })
+    );
+    track.rotation.x = Math.PI / 2;
+    pivot.add(track);
+
+    const vessel = new THREE.Group();
+    const hull = new THREE.Mesh(skiffHullGeo, nacreMat);
+    vessel.add(hull);
+
+    const sailMat = new THREE.MeshStandardMaterial({
+      color: cfg.accent,
+      emissive: cfg.accent,
+      emissiveIntensity: 0.95,
+      roughness: 0.25,
+      metalness: 0.2,
+      transparent: true,
+      opacity: isSoftwareGl ? 0.78 : 0.86,
+      side: THREE.DoubleSide,
+    });
+
+    const wingR = new THREE.Mesh(sailGeo, sailMat);
+    wingR.rotation.x = Math.PI / 2;
+    wingR.position.set(0.1, 0.02, 0.1);
+    vessel.add(wingR);
+
+    const wingL = new THREE.Mesh(sailGeo, sailMat);
+    wingL.rotation.x = Math.PI / 2;
+    wingL.scale.x = -1;
+    wingL.position.set(-0.1, 0.02, 0.1);
+    vessel.add(wingL);
+
+    const prowGold = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), goldMat);
+    prowGold.position.set(0, 0.02, 0.56);
+    vessel.add(prowGold);
+
+    const wakeGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: cfg.accent,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false,
+        fog: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    wakeGlow.position.set(0, 0, -0.58);
+    wakeGlow.scale.setScalar(0.95);
+    vessel.add(wakeGlow);
+
+    pivot.add(vessel);
+    group.add(pivot);
+
+    skiffs.push({
+      pivot,
+      vessel,
+      radius: cfg.radius,
+      speed: cfg.speed,
+      phase: cfg.phase,
+      bobAmp: cfg.bobAmp,
+    });
+  }
+
+  // 4. 150 Drifting Litho-Coral & Gold-Veined Stardust Shards (Single InstancedMesh Draw Call)
+  const shardCount = 150;
+  const shardGeo = new THREE.DodecahedronGeometry(0.13, 0);
+  const shardMat = new THREE.MeshStandardMaterial({
+    color: '#ffffff',
+    roughness: 0.36,
+    metalness: 0.42,
+    emissive: '#174842',
+    emissiveIntensity: 0.52,
+    bumpMap: mineralBump,
+    bumpScale: 0.04,
+  });
+  const shardBelt = new THREE.InstancedMesh(shardGeo, shardMat, shardCount);
+  shardBelt.frustumCulled = false;
+
+  const shardPalette = [
+    new THREE.Color('#d4af37'),
+    new THREE.Color('#22d3ee'),
+    new THREE.Color('#34d399'),
+    new THREE.Color('#c4b5fd'),
+    new THREE.Color('#f472b6'),
+    new THREE.Color('#99f6e4'),
+  ];
+
+  const shardDummy = new THREE.Object3D();
+  let sSeed = 48109;
+  const sRand = () => {
+    sSeed = (sSeed * 16807) % 2147483647;
+    return (sSeed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < shardCount; i++) {
+    const r = 5.75 + Math.pow(sRand(), 0.95) * 3.45;
+    const angle = (i / shardCount) * Math.PI * 2 + (sRand() - 0.5) * 0.25;
+    const y = Math.sin(angle * 3.0) * 0.36 + (sRand() - 0.5) * 0.85;
+    const s = 0.72 + sRand() * 0.65;
+
+    shardDummy.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+    shardDummy.rotation.set(sRand() * Math.PI, sRand() * Math.PI, sRand() * Math.PI);
+    shardDummy.scale.set(s * (0.7 + sRand() * 0.6), s * (1.0 + sRand() * 0.8), s * (0.7 + sRand() * 0.6));
+    shardDummy.updateMatrix();
+    shardBelt.setMatrixAt(i, shardDummy.matrix);
+    shardBelt.setColorAt(i, shardPalette[Math.floor(sRand() * shardPalette.length)]);
+  }
+  shardBelt.instanceMatrix.needsUpdate = true;
+  if (shardBelt.instanceColor) shardBelt.instanceColor.needsUpdate = true;
+  shardBelt.computeBoundingSphere();
+  group.add(shardBelt);
+
+  return { group, pylonRing, pylonCrystals, shardBelt, skiffs };
 }
 
 /**
@@ -1100,15 +1890,23 @@ export function initGalaxyScene(
   scene.add(galaxyDiskGroup);
 
   const glowTex = createSoftGlowTexture(maxAniso);
+  const nebulaWispTex = createNebulaWispTexture(maxAniso);
   const mineralBump = createMineralBumpTexture(maxAniso);
+  const oceanWaveBump = createOceanWaveBumpTexture(maxAniso);
 
   const { points: starField, material: starMat } = createGalaxyStarField();
   starMat.uniforms.uPixelRatio.value = pixelRatio;
   galaxyDiskGroup.add(starField);
 
-  const nebulaClouds = createNebulaClouds(glowTex);
+  const { points: nebulaClouds, material: nebulaMat } = createNebulaClouds(nebulaWispTex);
+  nebulaMat.uniforms.uPixelRatio.value = pixelRatio;
   nebulaClouds.visible = options.showNebula;
   galaxyDiskGroup.add(nebulaClouds);
+
+  const { points: pointZeroStardust, material: pointZeroStardustMat } = createPointZeroStardust();
+  pointZeroStardustMat.uniforms.uPixelRatio.value = pixelRatio;
+  pointZeroStardust.visible = options.showNebula;
+  scene.add(pointZeroStardust);
 
   const sporeCrystalSwarm = createSpiralSporeCrystalSwarm();
   galaxyDiskGroup.add(sporeCrystalSwarm);
@@ -1117,13 +1915,25 @@ export function initGalaxyScene(
   scene.add(bgStars);
 
   // Hero Models: Point 0 ("Zero Stillness Core") anchored at [0, 0, 0], Andromeda M31* Twin-Core at [0, 22.5, 0]
-  const { group: aeiloriaGroup, covenantRingA, covenantRingB } = createAeiloriaWorldGroup(
-    isSoftwareGl,
-    mineralBump
-  );
+  const {
+    group: aeiloriaGroup,
+    covenantRingA,
+    covenantRingB,
+    innerMeridianRing,
+  } = createAeiloriaWorldGroup(isSoftwareGl, mineralBump, oceanWaveBump);
   aeiloriaGroup.position.set(0, 0, 0);
   aeiloriaGroup.scale.setScalar(1.28);
   scene.add(aeiloriaGroup);
+
+  // Point 0 Orbital Sanctuary Objects (4 Astrolabe Pylons, 3 Bio-Vessel Skiffs, 150 Stardust Shards, Compass Ring)
+  const {
+    group: pointZeroOrbitals,
+    pylonRing,
+    pylonCrystals,
+    shardBelt,
+    skiffs,
+  } = createPointZeroOrbitalObjects(isSoftwareGl, mineralBump, glowTex);
+  scene.add(pointZeroOrbitals);
 
   const { group: twinCoreGroup, shearWeavers, accretionDisk } = createTwinCoreLoomGroup(
     isSoftwareGl,
@@ -1610,6 +2420,8 @@ export function initGalaxyScene(
     const nextPixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(nextPixelRatio);
     starMat.uniforms.uPixelRatio.value = nextPixelRatio;
+    nebulaMat.uniforms.uPixelRatio.value = nextPixelRatio;
+    pointZeroStardustMat.uniforms.uPixelRatio.value = nextPixelRatio;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -1620,6 +2432,7 @@ export function initGalaxyScene(
   let disposed = false;
   let frameId = 0;
   let elapsed = 0;
+  let orbitElapsed = 0;
   let lastTime = performance.now();
 
   const afterDraw = (cb: () => void) => {
@@ -1654,15 +2467,41 @@ export function initGalaxyScene(
     elapsed += delta;
 
     const speed = options.autoRotate ? options.rotationSpeed : 0;
+    orbitElapsed += delta * (0.25 + speed * 0.75);
 
-    // Advance galactic spiral, accretion disk, Shear-Weavers, and Covenant gimbals
+    // Advance galactic spiral, stardust shaders, accretion disk, Shear-Weavers, and Point 0 orbitals
     starMat.uniforms.uTime.value = elapsed;
+    nebulaMat.uniforms.uTime.value = elapsed;
+    pointZeroStardustMat.uniforms.uTime.value = elapsed;
+    pointZeroStardustMat.uniforms.uOrbitTime.value = orbitElapsed;
+
     galaxyDiskGroup.rotation.y += delta * 0.045 * speed;
     accretionDisk.rotation.z += delta * 0.55 * (0.4 + speed * 0.6);
     shearWeavers.rotation.y += delta * 0.42 * (0.4 + speed * 0.6);
     aeiloriaGroup.rotation.y += delta * 0.14 * (0.3 + speed * 0.7);
     covenantRingA.rotation.z -= delta * 0.22;
     covenantRingB.rotation.z += delta * 0.16;
+    innerMeridianRing.rotation.z += delta * 0.09;
+
+    // Animate Point 0 Sanctuary Pylons, Litho-Coral Shard Belt & Bio-Vessel Skiffs (zero GC)
+    pylonRing.rotation.y -= delta * 0.065 * (0.3 + speed * 0.7);
+    shardBelt.rotation.y += delta * 0.095 * (0.3 + speed * 0.7);
+    for (let i = 0; i < pylonCrystals.length; i++) {
+      pylonCrystals[i].rotation.y += delta * 1.15;
+      pylonCrystals[i].position.y = 1.24 + Math.sin(elapsed * 2.1 + i * 1.57) * 0.11;
+    }
+    for (let i = 0; i < skiffs.length; i++) {
+      const skiff = skiffs[i];
+      const theta = orbitElapsed * skiff.speed + skiff.phase;
+      const sx = Math.cos(theta) * skiff.radius;
+      const sz = Math.sin(theta) * skiff.radius;
+      const sy = Math.sin(elapsed * 1.4 + skiff.phase) * skiff.bobAmp;
+      skiff.vessel.position.set(sx, sy, sz);
+      // Tangent heading along circular orbit
+      const dir = skiff.speed >= 0 ? 1 : -1;
+      skiff.vessel.rotation.y = Math.atan2(-Math.sin(theta) * dir, Math.cos(theta) * dir);
+      skiff.vessel.rotation.z = -0.18 * dir;
+    }
 
     for (let i = 0; i < animatedBeacons.length; i++) {
       animatedBeacons[i].rotation.y += delta * (0.18 + (i % 3) * 0.06);
@@ -1766,6 +2605,7 @@ export function initGalaxyScene(
       katharaGroup.visible = options.showKathara;
       conduitsGroup.visible = options.showConduits;
       nebulaClouds.visible = options.showNebula;
+      pointZeroStardust.visible = options.showNebula;
       planetsGroup.visible = options.showPlanets;
       landmarkLabelsGroup.visible = options.showLabels;
       planetLabelsGroup.visible = options.showLabels && options.showPlanets;
@@ -1803,7 +2643,9 @@ export function initGalaxyScene(
         tex.dispose();
       }
       glowTex.dispose();
+      nebulaWispTex.dispose();
       mineralBump.dispose();
+      oceanWaveBump.dispose();
       envRT.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mountEl) {
