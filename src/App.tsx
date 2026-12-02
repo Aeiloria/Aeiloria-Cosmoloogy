@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Compass, Download, Search } from 'lucide-react';
 import { ATLAS_NODES, PlateId } from './data/atlasData';
 import { MapViewport, LayerToggle } from './components/MapViewport';
 import { InspectorPanel } from './components/InspectorPanel';
@@ -7,17 +7,72 @@ import { ParameciaMap } from './components/maps/ParameciaMap';
 import { KatharaSpineMap } from './components/maps/KatharaSpineMap';
 import { TwinCoreLoomMap } from './components/maps/TwinCoreLoomMap';
 import { EmberstatesMap } from './components/maps/EmberstatesMap';
-import { PortalDirectory } from './components/PortalDirectory';
-import { Galaxy3DViewport } from './components/Galaxy3DViewport';
-import { Paramecia3DViewport } from './components/Paramecia3DViewport';
-import { TwinCore3DViewport } from './components/TwinCore3DViewport';
-import { Kathara3DViewport } from './components/Kathara3DViewport';
-import { ParameciaDriftGame } from './components/ParameciaDriftGame';
-import { RealmspaceAtlas } from './components/RealmspaceAtlas';
-import { EarthRelayMap } from './components/EarthRelayMap';
-import { AtlasChatDrawer } from './components/AtlasChatDrawer';
+import { CommandPalette } from './components/CommandPalette';
+
+// Code-split heavy 3D WebGL, Google Maps, Game, Directory, Realmspace & Chat bundles
+const Galaxy3DViewport = lazy(() =>
+  import('./components/Galaxy3DViewport').then((m) => ({ default: m.Galaxy3DViewport }))
+);
+const Paramecia3DViewport = lazy(() =>
+  import('./components/Paramecia3DViewport').then((m) => ({ default: m.Paramecia3DViewport }))
+);
+const Kathara3DViewport = lazy(() =>
+  import('./components/Kathara3DViewport').then((m) => ({ default: m.Kathara3DViewport }))
+);
+const TwinCore3DViewport = lazy(() =>
+  import('./components/TwinCore3DViewport').then((m) => ({ default: m.TwinCore3DViewport }))
+);
+const ParameciaDriftGame = lazy(() =>
+  import('./components/ParameciaDriftGame').then((m) => ({ default: m.ParameciaDriftGame }))
+);
+const EarthRelayMap = lazy(() =>
+  import('./components/EarthRelayMap').then((m) => ({ default: m.EarthRelayMap }))
+);
+const RealmspaceAtlas = lazy(() =>
+  import('./components/RealmspaceAtlas').then((m) => ({ default: m.RealmspaceAtlas }))
+);
+const PortalDirectory = lazy(() =>
+  import('./components/PortalDirectory').then((m) => ({ default: m.PortalDirectory }))
+);
+const AtlasChatDrawer = lazy(() =>
+  import('./components/AtlasChatDrawer').then((m) => ({ default: m.AtlasChatDrawer }))
+);
 
 type ViewId = 'game' | 'galaxy3d' | 'earth' | 'realmspace' | PlateId;
+
+const VALID_VIEWS: ReadonlySet<ViewId> = new Set<ViewId>([
+  'galaxy3d',
+  'paramecia',
+  'kathara',
+  'twincore',
+  'emberstates',
+  'earth',
+  'directory',
+  'game',
+  'realmspace',
+]);
+
+function readInitialViewFromHash(): ViewId {
+  if (typeof window === 'undefined') return 'paramecia';
+  const raw = window.location.hash.replace(/^#/, '').trim().toLowerCase() as ViewId;
+  return VALID_VIEWS.has(raw) ? raw : 'paramecia';
+}
+
+function ViewportFallback({ label }: { label: string }) {
+  return (
+    <div className="flex-1 flex flex-col items-center justify-center min-h-[calc(100vh-61px)] bg-[#F8F9FA] text-[#144338] gap-3 p-6">
+      <div className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-[#d4af37] bg-[#FFFFFF] shadow-sm">
+        <Compass className="w-5 h-5 text-[#7c6318] animate-spin" />
+      </div>
+      <div className="text-center space-y-0.5">
+        <p className="font-serif text-lg font-semibold text-[#144338]">{label}</p>
+        <p className="text-[11px] font-mono text-[#526e65]">
+          Aligning Aeiloria harmonic viewport…
+        </p>
+      </div>
+    </div>
+  );
+}
 
 const DEFAULT_NODE_BY_PLATE: Record<Exclude<PlateId, 'directory'>, string> = {
   paramecia: 'whisperwoods-island',
@@ -53,7 +108,7 @@ const PLATE_META: Record<
 };
 
 export default function App() {
-  const [activeView, setActiveView] = useState<ViewId>('paramecia');
+  const [activeView, setActiveView] = useState<ViewId>(readInitialViewFromHash);
   const [selectedNodeId, setSelectedNodeId] = useState<string>('whisperwoods-island');
   const [focusedPlanetId, setFocusedPlanetId] = useState<string | null>(null);
   const [parameciaMode, setParameciaMode] = useState<'3d' | '2d'>('3d');
@@ -62,6 +117,36 @@ export default function App() {
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // Sync activeView with URL hash for deep-linking & browser Back/Forward support
+  useEffect(() => {
+    const targetHash = `#${activeView}`;
+    if (window.location.hash !== targetHash) {
+      window.history.pushState(null, '', targetHash);
+    }
+  }, [activeView]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = readInitialViewFromHash();
+      setActiveView(next);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Global Cmd+K / Ctrl+K shortcut for Quick-Jump Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     const handleQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -272,7 +357,11 @@ export default function App() {
 
   // Full-Viewport Game Shell (Zero Website Navbar or Footer)
   if (activeView === 'game') {
-    return <ParameciaDriftGame onOpenAtlas={() => handleSelectView('galaxy3d')} />;
+    return (
+      <Suspense fallback={<ViewportFallback label="Loading Paramecia Drift 3D" />}>
+        <ParameciaDriftGame onOpenAtlas={() => handleSelectView('galaxy3d')} />
+      </Suspense>
+    );
   }
 
   return (
@@ -338,8 +427,22 @@ export default function App() {
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action */}
-        <div className="flex items-center shrink-0">
+        {/* Zone 3: Quick-Jump Palette + Export primary action */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            title="Quick-Jump Command Palette (⌘K / Ctrl+K)"
+            aria-label="Open Quick-Jump Command Palette"
+            className="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-medium rounded border border-[#dce5e1] bg-[#F8F9FA] text-[#3d5950] hover:border-[#145244] hover:text-[#144338] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5 text-[#7c6318]" />
+            <span className="hidden xl:inline">Jump</span>
+            <kbd className="hidden sm:inline font-mono text-[10px] px-1 py-0.5 rounded bg-[#FFFFFF] border border-[#dce5e1] text-[#526e65]">
+              ⌘K
+            </kbd>
+          </button>
+
           <button
             type="button"
             onClick={handleExport}
@@ -386,60 +489,74 @@ export default function App() {
 
       {/* Main Workspace */}
       {activeView === 'galaxy3d' ? (
-        <Galaxy3DViewport
-          initialPlanetId={focusedPlanetId}
-          onClearInitialPlanet={() => setFocusedPlanetId(null)}
-          onJumpPlate={handleJumpPlate}
-          onDiveParamecia3D={(nodeId) => handleSelectView('paramecia', nodeId, '3d')}
-          onRegisterCapture={handleRegisterGalaxyCapture}
-        />
+        <Suspense fallback={<ViewportFallback label="Loading 3D Andromeda & Aeiloria Cosmos" />}>
+          <Galaxy3DViewport
+            initialPlanetId={focusedPlanetId}
+            onClearInitialPlanet={() => setFocusedPlanetId(null)}
+            onJumpPlate={handleJumpPlate}
+            onDiveParamecia3D={(nodeId) => handleSelectView('paramecia', nodeId, '3d')}
+            onRegisterCapture={handleRegisterGalaxyCapture}
+          />
+        </Suspense>
       ) : activeView === 'paramecia' && parameciaMode === '3d' ? (
-        <Paramecia3DViewport
-          selectedNodeId={selectedNodeId}
-          onSelectNode={setSelectedNodeId}
-          onSwitchTo2D={() => setParameciaMode('2d')}
-          onAscendGalaxy={() => handleSelectView('galaxy3d')}
-          onJumpPlate={handleJumpPlate}
-          onRegisterCapture={handleRegisterParameciaCapture}
-        />
+        <Suspense fallback={<ViewportFallback label="Loading Paramecia 3D Archipelago" />}>
+          <Paramecia3DViewport
+            selectedNodeId={selectedNodeId}
+            onSelectNode={setSelectedNodeId}
+            onSwitchTo2D={() => setParameciaMode('2d')}
+            onAscendGalaxy={() => handleSelectView('galaxy3d')}
+            onJumpPlate={handleJumpPlate}
+            onRegisterCapture={handleRegisterParameciaCapture}
+          />
+        </Suspense>
       ) : activeView === 'kathara' && katharaMode === '3d' ? (
-        <Kathara3DViewport
-          selectedNodeId={selectedNodeId}
-          onSwitchTo2D={() => setKatharaMode('2d')}
-          onFocusPlanetGalaxy={(planetId) => {
-            setFocusedPlanetId(planetId);
-            setActiveView('galaxy3d');
-          }}
-          onJumpPlate={handleJumpPlate}
-          onRegisterCapture={handleRegisterKatharaCapture}
-        />
+        <Suspense fallback={<ViewportFallback label="Loading 3D 12-Gate Kathara Spine" />}>
+          <Kathara3DViewport
+            selectedNodeId={selectedNodeId}
+            onSwitchTo2D={() => setKatharaMode('2d')}
+            onFocusPlanetGalaxy={(planetId) => {
+              setFocusedPlanetId(planetId);
+              setActiveView('galaxy3d');
+            }}
+            onJumpPlate={handleJumpPlate}
+            onRegisterCapture={handleRegisterKatharaCapture}
+          />
+        </Suspense>
       ) : activeView === 'twincore' && twinCoreMode === '3d' ? (
-        <TwinCore3DViewport
-          selectedNodeId={selectedNodeId}
-          onSelectNode={setSelectedNodeId}
-          onSwitchMode={(mode) => setTwinCoreMode(mode)}
-          onJumpPlate={handleJumpPlate}
-          onAscendGalaxy={() => handleSelectView('galaxy3d')}
-          onRegisterCapture={handleRegisterTwinCoreCapture}
-        />
+        <Suspense fallback={<ViewportFallback label="Loading Andromeda M31* Twin-Core Loom" />}>
+          <TwinCore3DViewport
+            selectedNodeId={selectedNodeId}
+            onSelectNode={setSelectedNodeId}
+            onSwitchMode={(mode) => setTwinCoreMode(mode)}
+            onJumpPlate={handleJumpPlate}
+            onAscendGalaxy={() => handleSelectView('galaxy3d')}
+            onRegisterCapture={handleRegisterTwinCoreCapture}
+          />
+        </Suspense>
       ) : activeView === 'directory' ? (
-        <PortalDirectory
-          onJumpPlate={handleJumpPlate}
-          onFocusPlanet3D={(planetId) => {
-            setFocusedPlanetId(planetId);
-            setActiveView('galaxy3d');
-          }}
-        />
+        <Suspense fallback={<ViewportFallback label="Loading 13-Planet & Steward Directory" />}>
+          <PortalDirectory
+            onJumpPlate={handleJumpPlate}
+            onFocusPlanet3D={(planetId) => {
+              setFocusedPlanetId(planetId);
+              setActiveView('galaxy3d');
+            }}
+          />
+        </Suspense>
       ) : activeView === 'earth' ? (
-        <EarthRelayMap
-          onFocusPlanet3D={(planetId) => {
-            setFocusedPlanetId(planetId);
-            setActiveView('galaxy3d');
-          }}
-          onJumpPlate={handleJumpPlate}
-        />
+        <Suspense fallback={<ViewportFallback label="Loading Earth Relay Map" />}>
+          <EarthRelayMap
+            onFocusPlanet3D={(planetId) => {
+              setFocusedPlanetId(planetId);
+              setActiveView('galaxy3d');
+            }}
+            onJumpPlate={handleJumpPlate}
+          />
+        </Suspense>
       ) : activeView === 'realmspace' ? (
-        <RealmspaceAtlas svgRef={activeSvgRef} />
+        <Suspense fallback={<ViewportFallback label="Loading Realmspace 5e Reference Atlas" />}>
+          <RealmspaceAtlas svgRef={activeSvgRef} />
+        </Suspense>
       ) : (
         <main className="flex-1 flex flex-col lg:flex-row min-h-0">
           <MapViewport
@@ -533,10 +650,24 @@ export default function App() {
         </main>
       )}
 
-      <AtlasChatDrawer
-        isOpen={chatOpen}
-        onToggle={() => setChatOpen((prev) => !prev)}
-        activeContextLabel={navItems.find((item) => item.id === activeView)?.label}
+      <Suspense fallback={null}>
+        <AtlasChatDrawer
+          isOpen={chatOpen}
+          onToggle={() => setChatOpen((prev) => !prev)}
+          activeContextLabel={navItems.find((item) => item.id === activeView)?.label}
+        />
+      </Suspense>
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onSelectView={handleSelectView}
+        onJumpPlate={handleJumpPlate}
+        onFocusPlanet3D={(planetId) => {
+          setFocusedPlanetId(planetId);
+          setActiveView('galaxy3d');
+        }}
+        onOpenChat={() => setChatOpen(true)}
       />
     </div>
   );

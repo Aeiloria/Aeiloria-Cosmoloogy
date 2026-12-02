@@ -670,6 +670,52 @@ function createTwinCoreLoomGroup(
   }
   group.add(shearWeavers);
 
+  // 9. Luminous Andromeda M31* Upper Spiral Crown Halo (miniature 2-arm galactic disk framing the Twin-Core Loom)
+  const crownCount = 1600;
+  const crownPositions = new Float32Array(crownCount * 3);
+  const crownColors = new Float32Array(crownCount * 3);
+  const crownA = new THREE.Color('#ff6bc0');
+  const crownB = new THREE.Color('#ffe39f');
+  const crownC = new THREE.Color('#00cfe8');
+  const crownTmp = new THREE.Color();
+  let cSeed = 51923;
+  const cRand = () => {
+    cSeed = (cSeed * 16807) % 2147483647;
+    return (cSeed - 1) / 2147483646;
+  };
+  for (let i = 0; i < crownCount; i++) {
+    const arm = i % 2;
+    const r = 3.2 + Math.pow(cRand(), 1.35) * 10.5;
+    const angle = arm * Math.PI + r * 0.42 + (cRand() - 0.5) * 0.55;
+    crownPositions[i * 3] = Math.cos(angle) * r;
+    crownPositions[i * 3 + 1] = (cRand() - 0.5) * (1.25 * Math.exp(-r * 0.14) + 0.18);
+    crownPositions[i * 3 + 2] = Math.sin(angle) * r;
+    const pick = cRand();
+    if (pick < 0.42) crownTmp.copy(crownA);
+    else if (pick < 0.76) crownTmp.copy(crownB);
+    else crownTmp.copy(crownC);
+    crownColors[i * 3] = crownTmp.r;
+    crownColors[i * 3 + 1] = crownTmp.g;
+    crownColors[i * 3 + 2] = crownTmp.b;
+  }
+  const crownGeo = new THREE.BufferGeometry();
+  crownGeo.setAttribute('position', new THREE.BufferAttribute(crownPositions, 3));
+  crownGeo.setAttribute('color', new THREE.BufferAttribute(crownColors, 3));
+  const crownSpiral = new THREE.Points(
+    crownGeo,
+    new THREE.PointsMaterial({
+      size: 0.42,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      fog: false,
+      blending: THREE.AdditiveBlending,
+    })
+  );
+  crownSpiral.rotation.z = 0.14;
+  group.add(crownSpiral);
+
   return { group, shearWeavers, accretionDisk };
 }
 
@@ -1147,10 +1193,23 @@ export function initGalaxyScene(
     labelTextures.push(texture);
   }
 
-  // === 13 COSMIC PLANETS OF AEILORIA (P01–P13) ORBITING POINT 0 [0, 0, 0] ===
+  // === 13 COSMIC PLANETS OF AEILORIA (P01–P13) WITH LIVE KEPLERIAN ORBITS AROUND POINT 0 ===
   const planetsGroup = new THREE.Group();
   planetsGroup.visible = options.showPlanets;
   const planetMeshes: THREE.Group[] = [];
+  interface PlanetOrbitState {
+    id: string;
+    pivot: THREE.Group;
+    basePos: THREE.Vector3;
+    radius: number;
+    angularSpeed: number; // rad/s around Point 0 (0 for P13 Crown)
+    angle: number;
+    label: THREE.Sprite;
+    proxy: THREE.Mesh;
+    labelYOffset: number;
+  }
+  const planetOrbits: PlanetOrbitState[] = [];
+  const planetOrbitById = new Map<string, PlanetOrbitState>();
   const planetProxyGeo = new THREE.SphereGeometry(1.75, 10, 10);
   const planetGoldMat = new THREE.MeshPhysicalMaterial({
     color: '#d4af37',
@@ -1180,33 +1239,45 @@ export function initGalaxyScene(
     planetsGroup.add(orbitRing);
   }
 
-  // Helical harmonic thread connecting P01 through P13 around Point 0
-  const planetSpiralCurve = new THREE.CatmullRomCurve3(
-    AEILORIA_PLANETS.map((p) => new THREE.Vector3(...p.galaxyPosition))
-  );
-  const planetSpiralTube = new THREE.Mesh(
-    new THREE.TubeGeometry(planetSpiralCurve, 84, 0.03, 6, false),
+  // Vertical Harmonic Helix wrapping the 13th Virtue Axis (Point 0 -> P13 Crown -> M31* Core)
+  const helixPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 36; i++) {
+    const t = i / 36;
+    const y = 2.0 + t * 18.4;
+    const r = 1.45 - Math.sin(t * Math.PI) * 0.35;
+    const a = t * Math.PI * 6;
+    helixPts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+  }
+  const harmonicHelixCurve = new THREE.CatmullRomCurve3(helixPts);
+  const harmonicHelixTube = new THREE.Mesh(
+    new THREE.TubeGeometry(harmonicHelixCurve, 84, 0.026, 6, false),
     new THREE.MeshBasicMaterial({
       color: '#d4af37',
       transparent: true,
-      opacity: 0.36,
+      opacity: 0.34,
       depthWrite: false,
     })
   );
-  planetsGroup.add(planetSpiralTube);
+  planetsGroup.add(harmonicHelixTube);
 
   const originVec = new THREE.Vector3(0, 0, 0);
   const telemetryCurves: { curve: THREE.CatmullRomCurve3; speed: number; color: string }[] = [
-    { curve: planetSpiralCurve, speed: 0.12, color: '#d4af37' },
+    { curve: harmonicHelixCurve, speed: 0.16, color: '#d4af37' },
   ];
 
   for (const planet of AEILORIA_PLANETS) {
-    const pGroup = new THREE.Group();
-    pGroup.position.set(...planet.galaxyPosition);
-
     const isCrownWorld = planet.id === 'P13';
     const isCoreGate = planet.id === 'P01' || planet.id === 'P08' || planet.id === 'P11';
     const radius = isCrownWorld ? 0.92 : isCoreGate ? 0.72 : 0.62;
+    const horizRadius = Math.hypot(planet.galaxyPosition[0], planet.galaxyPosition[2]);
+
+    // Per-planet orbital pivot at Point 0 so planet + radial conduit rotate cleanly with zero GC
+    const orbitPivot = new THREE.Group();
+    planetsGroup.add(orbitPivot);
+
+    const pGroup = new THREE.Group();
+    pGroup.position.set(...planet.galaxyPosition);
+
     const pColor = new THREE.Color(planet.accentColor);
     const orbMat = new THREE.MeshStandardMaterial({
       color: pColor,
@@ -1241,18 +1312,17 @@ export function initGalaxyScene(
     glowSprite.scale.setScalar(radius * 4.4);
     pGroup.add(glowSprite);
 
-    planetsGroup.add(pGroup);
+    orbitPivot.add(pGroup);
     planetMeshes.push(pGroup);
 
     // Individual precision orbital track passing directly through each orbiting planet's elevation
-    const horizRadius = Math.hypot(planet.galaxyPosition[0], planet.galaxyPosition[2]);
     if (horizRadius > 1) {
       const planetTrack = new THREE.Mesh(
         new THREE.TorusGeometry(horizRadius, 0.016, 6, 80),
         new THREE.MeshBasicMaterial({
           color: planet.accentColor,
           transparent: true,
-          opacity: 0.2,
+          opacity: 0.22,
           depthWrite: false,
         })
       );
@@ -1262,6 +1332,7 @@ export function initGalaxyScene(
     }
 
     // Floating 3D Planet Label Sprite
+    const labelYOffset = radius + 1.35;
     const { sprite: pLabel, texture: pLabelTex } = createLabelSprite(
       `${planet.id} · ${planet.name}`,
       planet.gate,
@@ -1270,13 +1341,13 @@ export function initGalaxyScene(
     );
     pLabel.position.set(
       planet.galaxyPosition[0],
-      planet.galaxyPosition[1] + radius + 1.35,
+      planet.galaxyPosition[1] + labelYOffset,
       planet.galaxyPosition[2]
     );
     planetLabelsGroup.add(pLabel);
     labelTextures.push(pLabelTex);
 
-    // Harmonic radial conduit connecting each cosmic planet directly to Point 0 [0, 0, 0]
+    // Harmonic radial conduit rotating with the planet pivot directly back to Point 0 [0, 0, 0]
     const pVec = new THREE.Vector3(...planet.galaxyPosition);
     const midVec = pVec.clone().multiplyScalar(0.5);
     midVec.y += isCrownWorld ? 0 : 1.35;
@@ -1291,7 +1362,7 @@ export function initGalaxyScene(
         blending: THREE.AdditiveBlending,
       })
     );
-    planetsGroup.add(radialTube);
+    orbitPivot.add(radialTube);
 
     const pProxy = new THREE.Mesh(planetProxyGeo, proxyMat);
     pProxy.position.set(...planet.galaxyPosition);
@@ -1299,6 +1370,23 @@ export function initGalaxyScene(
     pProxy.layers.set(1);
     scene.add(pProxy);
     planetProxies.push(pProxy);
+
+    // Keplerian-style harmonic angular velocity (inner tier faster, outer tier stately; P13 stays crowned)
+    const angularSpeed =
+      horizRadius < 1 ? 0 : horizRadius < 13 ? 0.085 : horizRadius < 18 ? 0.055 : 0.036;
+    const orbitState: PlanetOrbitState = {
+      id: planet.id,
+      pivot: orbitPivot,
+      basePos: new THREE.Vector3(...planet.galaxyPosition),
+      radius: horizRadius,
+      angularSpeed,
+      angle: 0,
+      label: pLabel,
+      proxy: pProxy,
+      labelYOffset,
+    };
+    planetOrbits.push(orbitState);
+    planetOrbitById.set(planet.id, orbitState);
   }
   scene.add(planetsGroup);
 
@@ -1317,7 +1405,6 @@ export function initGalaxyScene(
   ];
 
   const byId = new Map(GALAXY_LANDMARKS.map((l) => [l.id, l]));
-  const planetById = new Map(AEILORIA_PLANETS.map((p) => [p.id, p]));
 
   for (const [fromId, toId, colorHex] of conduitPairs) {
     const a = byId.get(fromId);
@@ -1375,8 +1462,20 @@ export function initGalaxyScene(
   // Per-instance Camera Fly-To Transition State (exponential damping, cancelled on user drag)
   const targetCamPos = new THREE.Vector3(...GALAXY_OVERVIEW_CAMERA.position);
   const targetLookAt = new THREE.Vector3(...GALAXY_OVERVIEW_CAMERA.target);
+  const _livePlanetPos = new THREE.Vector3();
+  const _prevPlanetPos = new THREE.Vector3();
+  let focusedPlanetId: string | null = null;
   let transitioning = false;
   let transitionElapsed = 0;
+
+  const getPlanetLivePos = (orbit: PlanetOrbitState, out: THREE.Vector3): THREE.Vector3 => {
+    const cosA = Math.cos(orbit.angle);
+    const sinA = Math.sin(orbit.angle);
+    // Three.js rotation around +Y maps (x, z) -> (x*cos + z*sin, -x*sin + z*cos)
+    const x = orbit.basePos.x * cosA + orbit.basePos.z * sinA;
+    const z = -orbit.basePos.x * sinA + orbit.basePos.z * cosA;
+    return out.set(x, orbit.basePos.y, z);
+  };
 
   const cancelTransition = () => {
     transitioning = false;
@@ -1384,6 +1483,7 @@ export function initGalaxyScene(
   controls.addEventListener('start', cancelTransition);
 
   const focusLandmark = (landmarkId: string | null) => {
+    focusedPlanetId = null;
     if (!landmarkId) {
       selectionHalo.visible = false;
       targetCamPos.set(...GALAXY_OVERVIEW_CAMERA.position);
@@ -1408,19 +1508,17 @@ export function initGalaxyScene(
   };
 
   const focusPlanet = (planetId: string) => {
-    const planet = planetById.get(planetId);
-    if (!planet) return;
+    const orbit = planetOrbitById.get(planetId);
+    if (!orbit) return;
+    focusedPlanetId = planetId;
+    const pos = getPlanetLivePos(orbit, _livePlanetPos);
     selectionHalo.scale.set(0.38, 0.38, 0.38);
-    selectionHalo.position.set(...planet.galaxyPosition);
+    selectionHalo.position.copy(pos);
     selectionHalo.visible = true;
-    targetLookAt.set(...planet.galaxyPosition);
-    const outX = planet.galaxyPosition[0] === 0 ? 5.6 : Math.sign(planet.galaxyPosition[0]) * 6.0;
-    const outZ = planet.galaxyPosition[2] === 0 ? 7.4 : Math.sign(planet.galaxyPosition[2]) * 6.4;
-    targetCamPos.set(
-      planet.galaxyPosition[0] + outX,
-      planet.galaxyPosition[1] + 3.2,
-      planet.galaxyPosition[2] + outZ
-    );
+    targetLookAt.copy(pos);
+    const outX = Math.abs(pos.x) < 0.5 ? 5.6 : Math.sign(pos.x) * 6.0;
+    const outZ = Math.abs(pos.z) < 0.5 ? 7.4 : Math.sign(pos.z) * 6.4;
+    targetCamPos.set(pos.x + outX, pos.y + 3.2, pos.z + outZ);
     transitionElapsed = 0;
     transitioning = true;
   };
@@ -1567,6 +1665,41 @@ export function initGalaxyScene(
 
     for (let i = 0; i < planetMeshes.length; i++) {
       planetMeshes[i].rotation.y += delta * (0.35 + (i % 4) * 0.08);
+    }
+
+    // Advance live Keplerian orbits for P01–P12 around Point 0 and sync labels, hit proxies, and focused camera
+    if (speed > 0) {
+      for (let i = 0; i < planetOrbits.length; i++) {
+        const orbit = planetOrbits[i];
+        if (orbit.angularSpeed === 0) continue;
+        const isTracked = focusedPlanetId === orbit.id;
+        if (isTracked) {
+          getPlanetLivePos(orbit, _prevPlanetPos);
+        }
+        orbit.angle += delta * orbit.angularSpeed * speed;
+        orbit.pivot.rotation.y = orbit.angle;
+        const livePos = getPlanetLivePos(orbit, _livePlanetPos);
+        orbit.proxy.position.copy(livePos);
+        orbit.label.position.set(livePos.x, livePos.y + orbit.labelYOffset, livePos.z);
+
+        if (isTracked) {
+          selectionHalo.position.copy(livePos);
+          // Carry camera & target smoothly along with the orbiting planet
+          const dx = livePos.x - _prevPlanetPos.x;
+          const dz = livePos.z - _prevPlanetPos.z;
+          if (transitioning) {
+            targetLookAt.x += dx;
+            targetLookAt.z += dz;
+            targetCamPos.x += dx;
+            targetCamPos.z += dz;
+          } else {
+            controls.target.x += dx;
+            controls.target.z += dz;
+            camera.position.x += dx;
+            camera.position.z += dz;
+          }
+        }
+      }
     }
 
     // Animate live felix.null telemetry signal packets along all active conduits (zero GC)
