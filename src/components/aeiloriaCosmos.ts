@@ -626,7 +626,7 @@ export const AEILORIA_COSMOS_PLANETS: AeiloriaPlanet[] = [
     nonHumanArchitectureNotes:
       'Sentient nacre-arc conduits and harmonic rings bridging Point 0, the 13 planets, and Andromeda M31*.',
     accentColor: '#d4af37',
-    galaxyPosition: [0.0, 11.4, 0.0],
+    galaxyPosition: [0.0, 19.2, 0.0],
     linkedPlate: 'kathara',
     linkedNodeId: 'virtue-13',
     andromedaLink: 'Andromeda M31* Double Nucleus Barycenter & Earth Relay',

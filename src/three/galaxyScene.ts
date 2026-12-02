@@ -14,6 +14,7 @@ export interface GalaxySceneOptions {
   showConduits: boolean;
   showNebula: boolean;
   showPlanets: boolean;
+  showLabels: boolean;
   autoRotate: boolean;
   rotationSpeed: number;
 }
@@ -30,13 +31,128 @@ export interface GalaxySceneController {
 // Pre-allocated scratch helpers (zero GC inside animation loop)
 const _pointer = new THREE.Vector2();
 const _raycaster = new THREE.Raycaster();
-const _targetCamPos = new THREE.Vector3(...GALAXY_OVERVIEW_CAMERA.position);
-const _targetLookAt = new THREE.Vector3(...GALAXY_OVERVIEW_CAMERA.target);
 const _tmpVec = new THREE.Vector3();
 const _pulseMat = new THREE.Matrix4();
 const _pulsePos = new THREE.Vector3();
 const _pulseQuat = new THREE.Quaternion();
 const _pulseScale = new THREE.Vector3(1, 1, 1);
+
+/**
+ * Luminous Celestial Sapphire Sky Dome — deep royal indigo zenith to luminous teal-sapphire equator (strictly zero black).
+ */
+function createCelestialSkyDome(): THREE.Mesh {
+  const geo = new THREE.SphereGeometry(240, 32, 24);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {
+      uZenith: { value: new THREE.Color('#102442') },
+      uMid: { value: new THREE.Color('#173a61') },
+      uEquator: { value: new THREE.Color('#1c5169') },
+    },
+    vertexShader: `
+      varying vec3 vWorldDir;
+      void main() {
+        vWorldDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vWorldDir;
+      uniform vec3 uZenith;
+      uniform vec3 uMid;
+      uniform vec3 uEquator;
+      void main() {
+        float h = abs(vWorldDir.y);
+        vec3 col = mix(uEquator, uMid, smoothstep(0.0, 0.42, h));
+        col = mix(col, uZenith, smoothstep(0.35, 0.92, h));
+        // Subtle luminous cosmic band along galactic plane
+        float band = exp(-pow(vWorldDir.y * 5.2, 2.0));
+        col += vec3(0.04, 0.08, 0.11) * band;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  const dome = new THREE.Mesh(geo, mat);
+  dome.renderOrder = -10;
+  return dome;
+}
+
+/**
+ * Crisp 3D callout label sprite rendered via procedural CanvasTexture (zero external assets).
+ */
+function createLabelSprite(
+  title: string,
+  subtitle: string | null,
+  accentHex: string,
+  scaleWidth: number
+): { sprite: THREE.Sprite; texture: THREE.CanvasTexture } {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = subtitle ? 128 : 96;
+  const ctx = canvas.getContext('2d')!;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const r = 18;
+
+  // Archival translucent sapphire-teal pill with antique-gold accent rim (zero black)
+  ctx.fillStyle = 'rgba(18, 52, 74, 0.88)';
+  ctx.beginPath();
+  ctx.moveTo(r, 4);
+  ctx.lineTo(w - r, 4);
+  ctx.quadraticCurveTo(w - 4, 4, w - 4, r);
+  ctx.lineTo(w - 4, h - r);
+  ctx.quadraticCurveTo(w - 4, h - 4, w - r, h - 4);
+  ctx.lineTo(r, h - 4);
+  ctx.quadraticCurveTo(4, h - 4, 4, h - r);
+  ctx.lineTo(4, r);
+  ctx.quadraticCurveTo(4, 4, r, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Accent indicator dot
+  ctx.fillStyle = accentHex;
+  ctx.beginPath();
+  ctx.arc(34, h / 2, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  if (subtitle) {
+    ctx.fillStyle = '#F8F9FA';
+    ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillText(title, 60, h * 0.36, w - 78);
+    ctx.fillStyle = '#d4af37';
+    ctx.font = '600 24px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(subtitle, 60, h * 0.72, w - 78);
+  } else {
+    ctx.fillStyle = '#F8F9FA';
+    ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillText(title, 60, h * 0.52, w - 78);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+
+  const mat = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+    fog: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  const aspect = h / w;
+  sprite.scale.set(scaleWidth, scaleWidth * aspect, 1);
+  return { sprite, texture };
+}
 
 function createGalaxyStarField(): {
   points: THREE.Points;
@@ -76,8 +192,8 @@ function createGalaxyStarField(): {
     let radiusNorm = 0;
 
     if (isHalo) {
-      // Spherical halo stars & subtle tidal stream
-      const r = 10 + Math.pow(rand(), 0.7) * 34;
+      // Spherical halo stars & subtle tidal stream (keep clear eye around Point 0)
+      const r = 12 + Math.pow(rand(), 0.72) * 34;
       const theta = rand() * Math.PI * 2;
       const phi = Math.acos(2 * rand() - 1);
       x = r * Math.sin(phi) * Math.cos(theta);
@@ -86,15 +202,16 @@ function createGalaxyStarField(): {
       radiusNorm = Math.min(1, r / maxRadius);
     } else {
       const armIndex = i % arms;
-      const r = Math.pow(rand(), 1.55) * maxRadius;
+      // Carve a clean central eye (r >= 4.6) so Point 0 (Paramecia, Triquel, Whisperwoods) stays crisp and unobstructed
+      const r = 4.6 + Math.pow(rand(), 1.48) * (maxRadius - 4.6);
       radiusNorm = r / maxRadius;
       const spinAngle = r * 0.245;
       const branchAngle = (armIndex / arms) * Math.PI * 2;
 
-      const spread = (0.35 + radiusNorm * 1.85) * (rand() < 0.75 ? 0.65 : 1.7);
-      const rx = (rand() - 0.5) * spread * 2.4;
-      const rz = (rand() - 0.5) * spread * 2.4;
-      const ry = (rand() - 0.5) * (1.8 * Math.exp(-radiusNorm * 1.9) + 0.32) * 2.1;
+      const spread = (0.38 + radiusNorm * 1.8) * (rand() < 0.78 ? 0.62 : 1.55);
+      const rx = (rand() - 0.5) * spread * 2.2;
+      const rz = (rand() - 0.5) * spread * 2.2;
+      const ry = (rand() - 0.5) * (1.4 * Math.exp(-radiusNorm * 1.8) + 0.28) * 1.85;
 
       x = Math.cos(branchAngle + spinAngle) * r + rx;
       y = ry;
@@ -166,13 +283,14 @@ function createGalaxyStarField(): {
         float dist = distance(gl_PointCoord, vec2(0.5));
         if (dist > 0.5) discard;
         float core = smoothstep(0.5, 0.04, dist);
-        float alpha = pow(core, 2.2) * vTwinkle;
-        vec3 col = mix(vColor, vec3(1.0, 0.98, 0.94), pow(core, 5.0) * 0.6);
+        float alpha = pow(core, 2.3) * vTwinkle * 0.88;
+        vec3 col = mix(vColor, vec3(1.0, 0.98, 0.94), pow(core, 4.5) * 0.55);
         gl_FragColor = vec4(col, alpha);
       }
     `,
     transparent: true,
     depthWrite: false,
+    fog: false,
     blending: THREE.AdditiveBlending,
     vertexColors: true,
   });
@@ -204,10 +322,10 @@ function createNebulaClouds(glowTex: THREE.CanvasTexture): THREE.Points {
 
   for (let i = 0; i < count; i++) {
     const arm = i % 4;
-    const r = 3.5 + Math.pow(rand(), 1.25) * 31;
-    const angle = (arm / 4) * Math.PI * 2 + r * 0.245 + (rand() - 0.5) * 0.55;
+    const r = 6.2 + Math.pow(rand(), 1.2) * 29;
+    const angle = (arm / 4) * Math.PI * 2 + r * 0.245 + (rand() - 0.5) * 0.5;
     positions[i * 3] = Math.cos(angle) * r;
-    positions[i * 3 + 1] = (rand() - 0.5) * 2.2;
+    positions[i * 3 + 1] = (rand() - 0.5) * 2.0;
     positions[i * 3 + 2] = Math.sin(angle) * r;
 
     const c = palette[Math.floor(rand() * palette.length)];
@@ -221,12 +339,13 @@ function createNebulaClouds(glowTex: THREE.CanvasTexture): THREE.Points {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
   const mat = new THREE.PointsMaterial({
-    size: 4.8,
+    size: 5.2,
     map: glowTex,
     vertexColors: true,
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.22,
     depthWrite: false,
+    fog: false,
     blending: THREE.AdditiveBlending,
   });
 
@@ -273,11 +392,12 @@ function createDeepBackgroundStars(): THREE.Points {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
   const mat = new THREE.PointsMaterial({
-    size: 0.72,
+    size: 1.05,
     vertexColors: true,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.85,
     depthWrite: false,
+    fog: false,
   });
 
   return new THREE.Points(geo, mat);
@@ -568,16 +688,15 @@ function createAeiloriaWorldGroup(
 } {
   const group = new THREE.Group();
 
-  // 1. Paramecia Sentient Primordial Ocean Sphere
+  // 1. Paramecia Sentient Primordial Ocean Sphere (crisp clearcoat teal-emerald, zero expensive transmission pass)
   const oceanMat = new THREE.MeshPhysicalMaterial({
-    color: '#0b4f4a',
-    emissive: '#063336',
+    color: '#0e787d',
+    emissive: '#094a52',
     emissiveIntensity: 0.55,
-    roughness: 0.18,
-    metalness: 0.12,
+    roughness: 0.16,
+    metalness: 0.14,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.12,
-    transmission: isSoftwareGl ? 0 : 0.2,
+    clearcoatRoughness: 0.1,
   });
   const parameciaOrb = new THREE.Mesh(new THREE.SphereGeometry(2.1, 32, 32), oceanMat);
   parameciaOrb.receiveShadow = true;
@@ -700,11 +819,11 @@ function createAeiloriaWorldGroup(
 function createKatharaSpineGroup(): THREE.Group {
   const group = new THREE.Group();
 
-  // Central 13th Virtue Luminous Filament (Y: 1.8 up to 19.6)
+  // Central 13th Virtue Luminous Filament (Y: 2.0 up to 20.4, passing cleanly through P13 Crown at 19.2)
   const spineCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 1.8, 0),
-    new THREE.Vector3(0, 10.8, 0),
-    new THREE.Vector3(0, 19.5, 0),
+    new THREE.Vector3(0, 2.0, 0),
+    new THREE.Vector3(0, 11.2, 0),
+    new THREE.Vector3(0, 20.4, 0),
   ]);
   const spineTube = new THREE.Mesh(
     new THREE.TubeGeometry(spineCurve, 24, 0.09, 10, false),
@@ -719,7 +838,7 @@ function createKatharaSpineGroup(): THREE.Group {
   group.add(spineTube);
 
   const gateColors = [
-    '#1b4d3e', // SG-01
+    '#16a34a', // SG-01
     '#9333ea', // SG-02
     '#22c55e', // SG-03
     '#00cfe8', // SG-04
@@ -729,14 +848,14 @@ function createKatharaSpineGroup(): THREE.Group {
     '#e04098', // SG-08
     '#d4af37', // SG-09
     '#00b8d4', // SG-10
-    '#1b4d3e', // SG-11
-    '#d4af37', // SG-12
+    '#10b981', // SG-11
+    '#f3d168', // SG-12
   ];
 
-  // 12 Gate Crystalline-Gold Harmonic Rings stacked along the vertical axis
+  // 12 Gate Crystalline-Gold Harmonic Rings stacked cleanly from Y: 3.0 to 17.3 (below P13 Crown at 19.2)
   for (let i = 0; i < 12; i++) {
-    const y = 2.6 + i * 1.45;
-    const radius = i === 7 ? 1.15 : 0.68 + (i % 3) * 0.14;
+    const y = 3.0 + i * 1.3;
+    const radius = i === 7 ? 1.18 : 0.68 + (i % 3) * 0.14;
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(radius, i === 7 ? 0.075 : 0.045, 10, 36),
       new THREE.MeshStandardMaterial({
@@ -851,27 +970,34 @@ export function initGalaxyScene(
   let options: GalaxySceneOptions = { ...initialOptions };
 
   const scene = new THREE.Scene();
-  // Luminous celestial sapphire space — strictly zero black
-  scene.background = new THREE.Color('#1b3b5c');
-  scene.fog = new THREE.FogExp2('#1b3b5c', 0.0019);
+  // Luminous celestial sapphire sky dome + whisper-light atmospheric fog (strictly zero black)
+  scene.background = new THREE.Color('#132d50');
+  scene.fog = new THREE.FogExp2('#153459', 0.00075);
 
-  const width = Math.max(1, mountEl.clientWidth);
-  const height = Math.max(1, mountEl.clientHeight);
-  const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 450);
+  const skyDome = createCelestialSkyDome();
+  scene.add(skyDome);
+
+  const width = Math.max(1, mountEl.clientWidth || 960);
+  const height = Math.max(1, mountEl.clientHeight || 600);
+  const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 480);
   camera.position.set(...GALAXY_OVERVIEW_CAMERA.position);
 
   const renderer = new THREE.WebGLRenderer({
     antialias: !isSoftwareGl,
     powerPreference: 'high-performance',
+    preserveDrawingBuffer: true,
   });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.16;
   const pixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.style.display = 'block';
+  renderer.domElement.style.width = '100%';
+  renderer.domElement.style.height = '100%';
   mountEl.appendChild(renderer.domElement);
 
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -914,8 +1040,8 @@ export function initGalaxyScene(
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = !isSoftwareGl;
   controls.dampingFactor = 0.06;
-  controls.minDistance = 8;
-  controls.maxDistance = 130;
+  controls.minDistance = 4.5;
+  controls.maxDistance = 135;
   controls.target.set(...GALAXY_OVERVIEW_CAMERA.target);
   controls.update();
 
@@ -960,22 +1086,32 @@ export function initGalaxyScene(
   katharaGroup.visible = options.showKathara;
   scene.add(katharaGroup);
 
-  // Outer Landmarks & Clickable Proxy Hit Spheres (dedicated raycast layer 1)
-  const proxyMeshes: THREE.Mesh[] = [];
+  // Outer Landmarks & Clickable Proxy Hit Spheres (dedicated raycast layer 1, split by group)
+  const landmarkProxies: THREE.Mesh[] = [];
+  const planetProxies: THREE.Mesh[] = [];
   const animatedBeacons: THREE.Group[] = [];
+  const labelTextures: THREE.CanvasTexture[] = [];
+  const landmarkLabelsGroup = new THREE.Group();
+  landmarkLabelsGroup.visible = options.showLabels;
+  scene.add(landmarkLabelsGroup);
+
+  const planetLabelsGroup = new THREE.Group();
+  planetLabelsGroup.visible = options.showLabels && options.showPlanets;
+  scene.add(planetLabelsGroup);
+
   const selectionHalo = new THREE.Mesh(
     new THREE.TorusGeometry(3.8, 0.075, 12, 48),
     new THREE.MeshBasicMaterial({
       color: '#d4af37',
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
     })
   );
   selectionHalo.rotation.x = Math.PI / 2;
   selectionHalo.visible = false;
   scene.add(selectionHalo);
 
-  const proxyGeo = new THREE.SphereGeometry(3.4, 12, 12);
+  const proxyGeo = new THREE.SphereGeometry(3.2, 12, 12);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 
   for (const lm of GALAXY_LANDMARKS) {
@@ -990,40 +1126,57 @@ export function initGalaxyScene(
     proxy.userData.landmarkId = lm.id;
     proxy.layers.set(1);
     scene.add(proxy);
-    proxyMeshes.push(proxy);
+    landmarkProxies.push(proxy);
+
+    const { sprite, texture } = createLabelSprite(
+      lm.shortLabel,
+      lm.id === 'aeiloria-cosmos' ? 'POINT-0 CORE' : lm.gateId.split('·')[0].trim(),
+      lm.accentHex,
+      6.4
+    );
+    const yOffset =
+      lm.id === 'aeiloria-cosmos'
+        ? 4.7
+        : lm.id === 'm31-core'
+        ? 4.8
+        : lm.id === 'kathara-spine'
+        ? 2.2
+        : 3.6;
+    sprite.position.set(lm.position[0], lm.position[1] + yOffset, lm.position[2]);
+    landmarkLabelsGroup.add(sprite);
+    labelTextures.push(texture);
   }
 
   // === 13 COSMIC PLANETS OF AEILORIA (P01–P13) ORBITING POINT 0 [0, 0, 0] ===
   const planetsGroup = new THREE.Group();
   planetsGroup.visible = options.showPlanets;
   const planetMeshes: THREE.Group[] = [];
-  const planetProxyGeo = new THREE.SphereGeometry(1.55, 10, 10);
+  const planetProxyGeo = new THREE.SphereGeometry(1.75, 10, 10);
   const planetGoldMat = new THREE.MeshPhysicalMaterial({
     color: '#d4af37',
     metalness: 0.9,
     roughness: 0.2,
     emissive: '#4d3808',
-    emissiveIntensity: 0.3,
+    emissiveIntensity: 0.35,
   });
 
-  // Concentric harmonic orbital rings surrounding Point 0 (Inner P01–P04, Mid P05–P08, Outer P09–P12)
-  const orbitalRingConfigs: Array<{ radius: number; tiltX: number; tiltZ: number; color: string }> = [
-    { radius: 10.5, tiltX: Math.PI / 2 + 0.08, tiltZ: 0.04, color: '#00cfe8' },
-    { radius: 15.84, tiltX: Math.PI / 2 - 0.14, tiltZ: -0.06, color: '#22c55e' },
-    { radius: 20.47, tiltX: Math.PI / 2 + 0.16, tiltZ: 0.09, color: '#d4af37' },
+  // 3 Equatorial Harmonic Reference Rings surrounding Point 0 (Inner P01–P04, Mid P05–P08, Outer P09–P12)
+  const orbitalRingConfigs: Array<{ radius: number; color: string }> = [
+    { radius: 10.5, color: '#00cfe8' },
+    { radius: 15.84, color: '#22c55e' },
+    { radius: 20.47, color: '#d4af37' },
   ];
   for (const cfg of orbitalRingConfigs) {
     const orbitRing = new THREE.Mesh(
-      new THREE.TorusGeometry(cfg.radius, 0.032, 8, 96),
+      new THREE.TorusGeometry(cfg.radius, 0.036, 8, 96),
       new THREE.MeshBasicMaterial({
         color: cfg.color,
         transparent: true,
-        opacity: 0.32,
+        opacity: 0.34,
         depthWrite: false,
       })
     );
-    orbitRing.rotation.x = cfg.tiltX;
-    orbitRing.rotation.z = cfg.tiltZ;
+    orbitRing.rotation.x = Math.PI / 2;
     planetsGroup.add(orbitRing);
   }
 
@@ -1032,11 +1185,11 @@ export function initGalaxyScene(
     AEILORIA_PLANETS.map((p) => new THREE.Vector3(...p.galaxyPosition))
   );
   const planetSpiralTube = new THREE.Mesh(
-    new THREE.TubeGeometry(planetSpiralCurve, 84, 0.028, 6, false),
+    new THREE.TubeGeometry(planetSpiralCurve, 84, 0.03, 6, false),
     new THREE.MeshBasicMaterial({
       color: '#d4af37',
       transparent: true,
-      opacity: 0.34,
+      opacity: 0.36,
       depthWrite: false,
     })
   );
@@ -1053,22 +1206,22 @@ export function initGalaxyScene(
 
     const isCrownWorld = planet.id === 'P13';
     const isCoreGate = planet.id === 'P01' || planet.id === 'P08' || planet.id === 'P11';
-    const radius = isCrownWorld ? 0.82 : isCoreGate ? 0.66 : 0.56;
+    const radius = isCrownWorld ? 0.92 : isCoreGate ? 0.72 : 0.62;
     const pColor = new THREE.Color(planet.accentColor);
     const orbMat = new THREE.MeshStandardMaterial({
       color: pColor,
       emissive: pColor,
-      emissiveIntensity: isCrownWorld ? 0.95 : 0.68,
-      roughness: 0.42,
+      emissiveIntensity: isCrownWorld ? 1.05 : 0.75,
+      roughness: 0.38,
       metalness: 0.22,
       bumpMap: mineralBump,
       bumpScale: 0.05,
     });
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 20), orbMat);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(radius, 22, 22), orbMat);
     pGroup.add(orb);
 
     const haloRing = new THREE.Mesh(
-      new THREE.TorusGeometry(radius * 1.56, isCrownWorld ? 0.055 : 0.036, 8, 32),
+      new THREE.TorusGeometry(radius * 1.58, isCrownWorld ? 0.06 : 0.04, 8, 32),
       planetGoldMat
     );
     haloRing.rotation.x = Math.PI / 2.4;
@@ -1079,16 +1232,49 @@ export function initGalaxyScene(
         map: glowTex,
         color: pColor,
         transparent: true,
-        opacity: isCrownWorld ? 0.65 : 0.44,
+        opacity: isCrownWorld ? 0.72 : 0.5,
         depthWrite: false,
+        fog: false,
         blending: THREE.AdditiveBlending,
       })
     );
-    glowSprite.scale.setScalar(radius * 4.2);
+    glowSprite.scale.setScalar(radius * 4.4);
     pGroup.add(glowSprite);
 
     planetsGroup.add(pGroup);
     planetMeshes.push(pGroup);
+
+    // Individual precision orbital track passing directly through each orbiting planet's elevation
+    const horizRadius = Math.hypot(planet.galaxyPosition[0], planet.galaxyPosition[2]);
+    if (horizRadius > 1) {
+      const planetTrack = new THREE.Mesh(
+        new THREE.TorusGeometry(horizRadius, 0.016, 6, 80),
+        new THREE.MeshBasicMaterial({
+          color: planet.accentColor,
+          transparent: true,
+          opacity: 0.2,
+          depthWrite: false,
+        })
+      );
+      planetTrack.rotation.x = Math.PI / 2;
+      planetTrack.position.y = planet.galaxyPosition[1];
+      planetsGroup.add(planetTrack);
+    }
+
+    // Floating 3D Planet Label Sprite
+    const { sprite: pLabel, texture: pLabelTex } = createLabelSprite(
+      `${planet.id} · ${planet.name}`,
+      planet.gate,
+      planet.accentColor,
+      isCrownWorld ? 5.8 : 4.5
+    );
+    pLabel.position.set(
+      planet.galaxyPosition[0],
+      planet.galaxyPosition[1] + radius + 1.35,
+      planet.galaxyPosition[2]
+    );
+    planetLabelsGroup.add(pLabel);
+    labelTextures.push(pLabelTex);
 
     // Harmonic radial conduit connecting each cosmic planet directly to Point 0 [0, 0, 0]
     const pVec = new THREE.Vector3(...planet.galaxyPosition);
@@ -1100,7 +1286,7 @@ export function initGalaxyScene(
       new THREE.MeshBasicMaterial({
         color: planet.accentColor,
         transparent: true,
-        opacity: 0.26,
+        opacity: 0.28,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       })
@@ -1112,7 +1298,7 @@ export function initGalaxyScene(
     pProxy.userData.planetId = planet.id;
     pProxy.layers.set(1);
     scene.add(pProxy);
-    proxyMeshes.push(pProxy);
+    planetProxies.push(pProxy);
   }
   scene.add(planetsGroup);
 
@@ -1186,17 +1372,23 @@ export function initGalaxyScene(
     renderer.compile(scene, camera);
   }
 
-  // Camera Fly-To Transition State (exponential damping, cancelled on user drag)
+  // Per-instance Camera Fly-To Transition State (exponential damping, cancelled on user drag)
+  const targetCamPos = new THREE.Vector3(...GALAXY_OVERVIEW_CAMERA.position);
+  const targetLookAt = new THREE.Vector3(...GALAXY_OVERVIEW_CAMERA.target);
   let transitioning = false;
-  controls.addEventListener('start', () => {
+  let transitionElapsed = 0;
+
+  const cancelTransition = () => {
     transitioning = false;
-  });
+  };
+  controls.addEventListener('start', cancelTransition);
 
   const focusLandmark = (landmarkId: string | null) => {
     if (!landmarkId) {
       selectionHalo.visible = false;
-      _targetCamPos.set(...GALAXY_OVERVIEW_CAMERA.position);
-      _targetLookAt.set(...GALAXY_OVERVIEW_CAMERA.target);
+      targetCamPos.set(...GALAXY_OVERVIEW_CAMERA.position);
+      targetLookAt.set(...GALAXY_OVERVIEW_CAMERA.target);
+      transitionElapsed = 0;
       transitioning = true;
       return;
     }
@@ -1205,39 +1397,45 @@ export function initGalaxyScene(
     selectionHalo.scale.set(1, 1, 1);
     selectionHalo.position.set(...lm.position);
     selectionHalo.visible = true;
-    _targetLookAt.set(...lm.position);
-    _targetCamPos.set(
+    targetLookAt.set(...lm.position);
+    targetCamPos.set(
       lm.position[0] + lm.cameraOffset[0],
       lm.position[1] + lm.cameraOffset[1],
       lm.position[2] + lm.cameraOffset[2]
     );
+    transitionElapsed = 0;
     transitioning = true;
   };
 
   const focusPlanet = (planetId: string) => {
     const planet = planetById.get(planetId);
     if (!planet) return;
-    selectionHalo.scale.set(0.32, 0.32, 0.32);
+    selectionHalo.scale.set(0.38, 0.38, 0.38);
     selectionHalo.position.set(...planet.galaxyPosition);
     selectionHalo.visible = true;
-    _targetLookAt.set(...planet.galaxyPosition);
-    const outX = planet.galaxyPosition[0] === 0 ? 4.8 : Math.sign(planet.galaxyPosition[0]) * 5.2;
-    const outZ = planet.galaxyPosition[2] === 0 ? 6.5 : Math.sign(planet.galaxyPosition[2]) * 5.8;
-    _targetCamPos.set(
+    targetLookAt.set(...planet.galaxyPosition);
+    const outX = planet.galaxyPosition[0] === 0 ? 5.6 : Math.sign(planet.galaxyPosition[0]) * 6.0;
+    const outZ = planet.galaxyPosition[2] === 0 ? 7.4 : Math.sign(planet.galaxyPosition[2]) * 6.4;
+    targetCamPos.set(
       planet.galaxyPosition[0] + outX,
-      planet.galaxyPosition[1] + 2.8,
+      planet.galaxyPosition[1] + 3.2,
       planet.galaxyPosition[2] + outZ
     );
+    transitionElapsed = 0;
     transitioning = true;
   };
 
-  // Dedicated Layer-1 Raycasting (throttled on pointermove)
+  // Dedicated Layer-1 Raycasting (respects showPlanets visibility; planets prioritized if tied)
   _raycaster.layers.set(1);
   let lastHoverCheck = 0;
   let pointerDownPos = { x: 0, y: 0 };
 
+  const getActiveProxies = (): THREE.Mesh[] =>
+    options.showPlanets ? [...planetProxies, ...landmarkProxies] : landmarkProxies;
+
   const updatePointer = (e: PointerEvent) => {
     const rect = renderer.domElement.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
     _pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     _pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   };
@@ -1251,7 +1449,7 @@ export function initGalaxyScene(
     if (dist > 6) return; // Ignore orbit drags
     updatePointer(e);
     _raycaster.setFromCamera(_pointer, camera);
-    const hits = _raycaster.intersectObjects(proxyMeshes, false);
+    const hits = _raycaster.intersectObjects(getActiveProxies(), false);
     if (hits.length > 0) {
       const data = hits[0].object.userData;
       if (data.planetId) {
@@ -1272,7 +1470,7 @@ export function initGalaxyScene(
     lastHoverCheck = now;
     updatePointer(e);
     _raycaster.setFromCamera(_pointer, camera);
-    const hits = _raycaster.intersectObjects(proxyMeshes, false);
+    const hits = _raycaster.intersectObjects(getActiveProxies(), false);
     if (hits.length > 0) {
       const data = hits[0].object.userData;
       renderer.domElement.style.cursor = 'pointer';
@@ -1303,8 +1501,12 @@ export function initGalaxyScene(
 
   // ResizeObserver for crisp full-container responsiveness
   const resizeObserver = new ResizeObserver(() => {
-    const w = Math.max(1, mountEl.clientWidth);
-    const h = Math.max(1, mountEl.clientHeight);
+    const w = mountEl.clientWidth;
+    const h = mountEl.clientHeight;
+    if (w < 2 || h < 2) return;
+    const nextPixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(nextPixelRatio);
+    starMat.uniforms.uPixelRatio.value = nextPixelRatio;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -1391,12 +1593,16 @@ export function initGalaxyScene(
 
     // Smooth frame-rate-independent exponential damping for camera fly-to presets
     if (transitioning) {
-      const alpha = 1 - Math.exp(-4.8 * delta);
-      camera.position.lerp(_targetCamPos, alpha);
-      controls.target.lerp(_targetLookAt, alpha);
+      transitionElapsed += delta;
+      const alpha = 1 - Math.exp(-5.2 * delta);
+      camera.position.lerp(targetCamPos, alpha);
+      controls.target.lerp(targetLookAt, alpha);
 
-      _tmpVec.copy(camera.position).sub(_targetCamPos);
-      if (_tmpVec.lengthSq() < 0.03) {
+      const camDistSq = _tmpVec.copy(camera.position).sub(targetCamPos).lengthSq();
+      const targetDistSq = _tmpVec.copy(controls.target).sub(targetLookAt).lengthSq();
+      if ((camDistSq < 0.04 && targetDistSq < 0.04) || transitionElapsed > 2.4) {
+        camera.position.copy(targetCamPos);
+        controls.target.copy(targetLookAt);
         transitioning = false;
       }
     }
@@ -1423,6 +1629,8 @@ export function initGalaxyScene(
       conduitsGroup.visible = options.showConduits;
       nebulaClouds.visible = options.showNebula;
       planetsGroup.visible = options.showPlanets;
+      landmarkLabelsGroup.visible = options.showLabels;
+      planetLabelsGroup.visible = options.showLabels && options.showPlanets;
     },
     capturePng: () => {
       if (disposed) return null;
@@ -1434,6 +1642,7 @@ export function initGalaxyScene(
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       resizeObserver.disconnect();
+      controls.removeEventListener('start', cancelTransition);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
@@ -1452,6 +1661,9 @@ export function initGalaxyScene(
         }
       });
 
+      for (const tex of labelTextures) {
+        tex.dispose();
+      }
       glowTex.dispose();
       mineralBump.dispose();
       envRT.dispose();

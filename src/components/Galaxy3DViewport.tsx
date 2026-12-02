@@ -59,6 +59,7 @@ export function Galaxy3DViewport({
     showConduits: true,
     showNebula: true,
     showPlanets: true,
+    showLabels: true,
     autoRotate: true,
     rotationSpeed: 0.7,
   });
@@ -91,11 +92,6 @@ export function Galaxy3DViewport({
     controllerRef.current = ctrl;
     registerCaptureRef.current(() => ctrl.capturePng());
 
-    if (initialPlanetId) {
-      ctrl.focusPlanet(initialPlanetId);
-      onClearInitialPlanet?.();
-    }
-
     return () => {
       registerCaptureRef.current(null);
       ctrl.dispose();
@@ -105,11 +101,12 @@ export function Galaxy3DViewport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Support external planet focus jumps while mounted
+  // Support external planet focus jumps on mount and while mounted (single source of truth)
   useEffect(() => {
     if (initialPlanetId && controllerRef.current) {
       setSelection({ kind: 'planet', id: initialPlanetId });
       setPresetMode('planets');
+      setOptions((prev) => (prev.showPlanets ? prev : { ...prev, showPlanets: true }));
       controllerRef.current.focusPlanet(initialPlanetId);
       onClearInitialPlanet?.();
     }
@@ -123,7 +120,11 @@ export function Galaxy3DViewport({
   // Keyboard shortcut H to toggle Cinema / Zen Mode dock
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === 'h' || e.key === 'H') {
@@ -169,7 +170,7 @@ export function Galaxy3DViewport({
   })();
 
   return (
-    <div className="relative flex-1 w-full min-h-[calc(100vh-61px)] bg-[#1b3b5c] overflow-hidden select-none">
+    <div className="relative flex-1 w-full min-h-[calc(100vh-61px)] bg-[#132d50] overflow-hidden select-none">
       {/* Isolated WebGL Canvas Mount Container */}
       <div
         ref={mountRef}
@@ -403,14 +404,19 @@ export function Galaxy3DViewport({
                         key={planet.id}
                         type="button"
                         onClick={() => handleSelectPlanet(planet.id)}
-                        title={`${planet.id} · ${planet.band} · ${planet.gate}`}
-                        className={`px-2.5 py-1.5 text-xs font-mono font-medium rounded border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        title={`${planet.id} · ${planet.name} (${planet.gate})`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-mono font-medium rounded border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           active
                             ? 'bg-[#145244] text-[#F8F9FA] border-[#145244]'
                             : 'bg-[#F8F9FA] text-[#2c4a41] border-[#dce5e1] hover:border-[#145244]'
                         }`}
                       >
-                        {planet.id}
+                        <span
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: planet.accentColor }}
+                        />
+                        <span>{planet.id}</span>
                       </button>
                     );
                   })}
@@ -422,6 +428,7 @@ export function Galaxy3DViewport({
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: 'showPlanets' as const, label: '13 Planets' },
+                { key: 'showLabels' as const, label: '3D Labels' },
                 { key: 'showKathara' as const, label: 'Kathara Spine' },
                 { key: 'showConduits' as const, label: 'felix.null Telemetry' },
                 { key: 'showNebula' as const, label: 'Nebula Dust' },

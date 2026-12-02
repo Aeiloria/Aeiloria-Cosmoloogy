@@ -78,7 +78,7 @@ export const GALAXY_LANDMARKS: GalaxyLandmark[] = [
     gateId: 'SG-1..SG-12 · 13V',
     harmonicBand: 'D1–D12 Partiki Harmonic Physics + 13th Virtue',
     systemCode: '13V-KETHERIC-LOCK',
-    position: [0, 11.4, 0],
+    position: [0, 10.2, 0],
     cameraOffset: [16, 4.5, 22],
     accentHex: '#d4af37',
     portalKey: 'Tiered D1–D12 Partiki Keys · SG-11 Net-Zero Audit (Foxglint)',
