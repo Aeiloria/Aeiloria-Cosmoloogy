@@ -145,7 +145,7 @@ export function initKathara3DScene(
     bumpScale: 0.06,
   });
   const deepEmeraldMat = new THREE.MeshStandardMaterial({
-    color: 0x0d382d,
+    color: 0x165245,
     roughness: 0.62,
     metalness: 0.14,
     bumpMap: mineralBump,

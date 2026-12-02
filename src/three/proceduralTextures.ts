@@ -34,9 +34,9 @@ export function createContactShadowTexture(maxAnisotropy = 1): THREE.CanvasTextu
   const ctx = canvas.getContext('2d')!;
   const grad = ctx.createRadialGradient(size / 2, size / 2, size * 0.08, size / 2, size / 2, size * 0.48);
   // Deep emerald shadow tint — zero pure #000000
-  grad.addColorStop(0, 'rgba(6, 35, 28, 0.46)');
-  grad.addColorStop(0.5, 'rgba(6, 35, 28, 0.22)');
-  grad.addColorStop(1, 'rgba(6, 35, 28, 0.0)');
+  grad.addColorStop(0, 'rgba(20, 67, 56, 0.46)');
+  grad.addColorStop(0.5, 'rgba(20, 67, 56, 0.22)');
+  grad.addColorStop(1, 'rgba(20, 67, 56, 0.0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 

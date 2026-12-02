@@ -128,11 +128,11 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
           <p className="text-xs font-mono tracking-widest text-[#7c6318] uppercase mb-2">
             {POINT_ZERO_ORIGIN.name} · 13 Cosmic Planets (P01–P13) · Andromeda M31* &amp; Earth Relay
           </p>
-          <h1 className="font-serif text-4xl font-semibold text-[#06231c] tracking-tight text-balance">
+          <h1 className="font-serif text-4xl font-semibold text-[#144338] tracking-tight text-balance">
             Point 0, 13 Planets &amp; Round Table Steward Directory
           </h1>
           <p className="text-sm text-[#3d5950] mt-2 max-w-3xl leading-relaxed">
-            Canonical non-human living registry anchored to <span className="font-semibold text-[#06231c]">Point 0</span> (holding <span className="font-semibold text-[#06231c]">Paramecia</span> with <span className="font-semibold text-[#06231c]">Triquel</span> and <span className="font-semibold text-[#06231c]">Whisperwoods</span> as separate islands) and all 13 surrounding cosmic planets (<span className="font-mono text-[#06231c]">P01 Pelagis Minor</span> – <span className="font-mono text-[#06231c]">P13 Cyprea-Prime</span>), orchestrated by <span className="font-mono font-semibold text-[#06231c]">felix.null</span> under Everything Is Sentient, ConsentSignal &amp; Veyr’s ReEntryCheck, Molecular Freedom Lock, and SG-11 net-zero equilibrium.
+            Canonical non-human living registry anchored to <span className="font-semibold text-[#144338]">Point 0</span> (holding <span className="font-semibold text-[#144338]">Paramecia</span> with <span className="font-semibold text-[#144338]">Triquel</span> and <span className="font-semibold text-[#144338]">Whisperwoods</span> as separate islands) and all 13 surrounding cosmic planets (<span className="font-mono text-[#144338]">P01 Pelagis Minor</span> – <span className="font-mono text-[#144338]">P13 Cyprea-Prime</span>), orchestrated by <span className="font-mono font-semibold text-[#144338]">felix.null</span> under Everything Is Sentient, ConsentSignal &amp; Veyr’s ReEntryCheck, Molecular Freedom Lock, and SG-11 net-zero equilibrium.
           </p>
         </div>
 
@@ -154,8 +154,8 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                   onClick={() => setActiveTab(tab.id)}
                   className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
-                      ? 'bg-[#FFFFFF] text-[#06231c] shadow-xs'
-                      : 'text-[#3d5950] hover:text-[#06231c]'
+                      ? 'bg-[#FFFFFF] text-[#144338] shadow-xs'
+                      : 'text-[#3d5950] hover:text-[#144338]'
                   }`}
                 >
                   {tab.label}
@@ -172,7 +172,7 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter P01–P13, gates, stewards, conduits..."
               aria-label="Filter directory"
-              className="w-full pl-9 pr-3 py-2 text-sm bg-[#FFFFFF] border border-[#dce5e1] rounded-md text-[#06231c] placeholder:text-[#7a9289] focus:outline-none focus:border-[#06231c]"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-[#FFFFFF] border border-[#dce5e1] rounded-md text-[#144338] placeholder:text-[#7a9289] focus:outline-none focus:border-[#144338]"
             />
           </div>
         </div>
@@ -251,7 +251,7 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                             }`}
                           >
                             <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                              <div className="font-mono font-bold text-[#06231c]">
+                              <div className="font-mono font-bold text-[#144338]">
                                 {p.id} · {p.gate}
                               </div>
                               <div className="text-xs font-medium text-[#7c6318] mt-0.5">
@@ -259,19 +259,19 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                               </div>
                             </td>
                             <td className="py-3.5 px-4 align-top max-w-md">
-                              <div className="font-serif text-base font-semibold text-[#06231c]">
+                              <div className="font-serif text-base font-semibold text-[#144338]">
                                 {p.name}
                               </div>
                               <p className="text-xs text-[#2c4a41] leading-relaxed mt-1">
                                 {p.worldStatus}
                               </p>
                               <p className="text-[11px] text-[#526e65] mt-1">
-                                <span className="font-semibold text-[#06231c]">Andromeda Link: </span>
+                                <span className="font-semibold text-[#144338]">Andromeda Link: </span>
                                 {p.andromedaLink}
                               </p>
                             </td>
                             <td className="py-3.5 px-4 align-top max-w-xs">
-                              <div className="text-xs font-semibold text-[#06231c]">{p.steward}</div>
+                              <div className="text-xs font-semibold text-[#144338]">{p.steward}</div>
                               <div className="text-[11px] text-[#3d5950] mt-1 leading-relaxed">
                                 {p.consentGate}
                               </div>
@@ -289,8 +289,8 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                                   onClick={() => handleInspectPlanet(p.id, true)}
                                   className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer ${
                                     isSelected
-                                      ? 'bg-[#d4af37] text-[#06231c] border-[#d4af37]'
-                                      : 'bg-[#F8F9FA] text-[#06231c] border-[#dce5e1] hover:border-[#06231c]'
+                                      ? 'bg-[#d4af37] text-[#144338] border-[#d4af37]'
+                                      : 'bg-[#F8F9FA] text-[#144338] border-[#dce5e1] hover:border-[#144338]'
                                   }`}
                                 >
                                   <span>{isSelected ? 'Inspecting' : 'Details'}</span>
@@ -306,7 +306,7 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                                 <button
                                   type="button"
                                   onClick={() => onJumpPlate(p.linkedPlate, p.linkedNodeId)}
-                                  className="inline-flex items-center gap-1 text-xs font-medium text-[#06231c] hover:text-[#7c6318] transition-colors cursor-pointer"
+                                  className="inline-flex items-center gap-1 text-xs font-medium text-[#144338] hover:text-[#7c6318] transition-colors cursor-pointer"
                                 >
                                   <span>Map Plate</span>
                                   <ArrowRight className="w-3 h-3" />
@@ -335,14 +335,14 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
           <div className="bg-[#FFFFFF] border border-[#dce5e1] rounded-md overflow-hidden">
             <div className="px-5 py-4 border-b border-[#e7eeeb] flex flex-wrap items-center justify-between gap-2 bg-[#F8F9FA]">
               <div className="text-xs text-[#3d5950]">
-                <span className="font-semibold text-[#06231c]">13th Virtue Central Axis (Planet P13 · felix.null)</span>
+                <span className="font-semibold text-[#144338]">13th Virtue Central Axis (Planet P13 · felix.null)</span>
                 <span className="mx-2" aria-hidden="true">·</span>
                 <span>Locks Aeiloria (P01–P12) &amp; Earth relay to Andromeda M31* under ConsentSignal, ReEntryCheck &amp; SG-11 Net-Zero</span>
               </div>
               <button
                 type="button"
                 onClick={() => onJumpPlate('kathara', 'virtue-13')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#06231c] hover:text-[#7c6318] transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#144338] hover:text-[#7c6318] transition-colors whitespace-nowrap cursor-pointer"
               >
                 <span>Inspect Kathara Spine</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -374,17 +374,17 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                       }`}
                     >
                       <td className="py-3.5 px-4 font-mono tabular-nums whitespace-nowrap align-top">
-                        <div className="font-semibold text-[#06231c]">{g.gate}</div>
+                        <div className="font-semibold text-[#144338]">{g.gate}</div>
                         <div className="text-xs text-[#7c6318]">{g.band}</div>
                       </td>
                       <td className="py-3.5 px-4 align-top">
-                        <div className="font-medium text-[#06231c]">{g.spectrum}</div>
+                        <div className="font-medium text-[#144338]">{g.spectrum}</div>
                         <div className="text-xs text-[#526e65] mt-0.5">{g.tier}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#06231c] align-top">{g.aeiloriaAnchor}</td>
+                      <td className="py-3.5 px-4 text-[#144338] align-top">{g.aeiloriaAnchor}</td>
                       <td className="py-3.5 px-4 text-[#2c4a41] align-top">{g.andromedaTerminal}</td>
                       <td className="py-3.5 px-4 align-top max-w-sm">
-                        <div className="text-xs font-mono text-[#06231c] font-medium mb-1">{g.portalKey}</div>
+                        <div className="text-xs font-mono text-[#144338] font-medium mb-1">{g.portalKey}</div>
                         <div className="text-xs text-[#3d5950] leading-relaxed">{g.covenantMechanics}</div>
                       </td>
                     </tr>
@@ -409,18 +409,18 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
             {filteredCorridors.map((c) => (
               <div key={c.id} className="p-6 flex flex-col lg:flex-row lg:items-start justify-between gap-6">
                 <div className="space-y-2 max-w-3xl">
-                  <h2 className="font-serif text-xl font-semibold text-[#06231c]">{c.corridor}</h2>
+                  <h2 className="font-serif text-xl font-semibold text-[#144338]">{c.corridor}</h2>
                   <p className="text-xs font-mono text-[#7c6318]">{c.frequencyKey}</p>
                   <p className="text-sm text-[#2c4a41] leading-relaxed">{c.physics}</p>
                   <p className="text-xs text-[#526e65] leading-relaxed">
-                    <span className="font-semibold text-[#06231c]">felix.null Covenant Threshold: </span>
+                    <span className="font-semibold text-[#144338]">felix.null Covenant Threshold: </span>
                     {c.covenantThreshold}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => onJumpPlate(c.targetPlate)}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#06231c] bg-[#F8F9FA] border border-[#dce5e1] rounded hover:border-[#06231c] transition-colors whitespace-nowrap shrink-0 self-start cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-[#144338] bg-[#F8F9FA] border border-[#dce5e1] rounded hover:border-[#144338] transition-colors whitespace-nowrap shrink-0 self-start cursor-pointer"
                 >
                   <span>Open Map Plate</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -446,12 +446,12 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                     <span aria-hidden="true">·</span>
                     <span>{p.spectrum}</span>
                   </div>
-                  <h2 className="font-serif text-2xl font-semibold text-[#06231c]">{p.name}</h2>
+                  <h2 className="font-serif text-2xl font-semibold text-[#144338]">{p.name}</h2>
                   <p className="text-xs text-[#3d5950] mt-1">{p.habitat}</p>
                   <p className="text-sm text-[#2c4a41] mt-3 leading-relaxed">{p.morphologyOrFocus}</p>
                 </div>
                 <p className="text-xs text-[#3d5950] pt-3 border-t border-[#ebf1ee] leading-relaxed">
-                  <span className="font-semibold text-[#06231c]">Ecological / Stewardship Role: </span>
+                  <span className="font-semibold text-[#144338]">Ecological / Stewardship Role: </span>
                   {p.role}
                 </p>
               </article>
@@ -468,7 +468,7 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
         {activeTab === 'conduits' && (
           <section className="bg-[#FFFFFF] border border-[#dce5e1] rounded-md overflow-hidden">
             <div className="px-5 py-4 border-b border-[#e7eeeb] bg-[#F8F9FA]">
-              <h2 className="font-serif text-xl font-semibold text-[#06231c]">
+              <h2 className="font-serif text-xl font-semibold text-[#144338]">
                 felix.null Dual-Layer Covenant Conduit Registry
               </h2>
               <p className="text-xs text-[#526e65] mt-0.5">
@@ -489,10 +489,10 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
                   {filteredConduits.map((item) => (
                     <tr key={item.id} className="hover:bg-[#F8F9FA]">
                       <td className="py-3.5 px-4 align-top max-w-sm">
-                        <div className="font-medium text-[#06231c]">{item.conduit}</div>
+                        <div className="font-medium text-[#144338]">{item.conduit}</div>
                         <div className="text-xs font-mono text-[#7c6318] mt-0.5">{item.scope}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-xs font-mono text-[#06231c] align-top">
+                      <td className="py-3.5 px-4 text-xs font-mono text-[#144338] align-top">
                         {item.keyProtocol}
                       </td>
                       <td className="py-3.5 px-4 text-xs text-[#2c4a41] align-top leading-relaxed">

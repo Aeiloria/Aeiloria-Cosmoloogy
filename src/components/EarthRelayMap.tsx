@@ -270,8 +270,8 @@ function EarthRelayInner({
 
   return (
     <main className="flex-1 flex flex-col lg:flex-row min-h-0 bg-[#F8F9FA]">
-      {/* Left Interactive Google Maps Canvas (Explicit Height per CF2, Flex-Safe for Sticky Banners) */}
-      <div className="relative flex-1 min-h-[540px] lg:min-h-[600px] flex flex-col">
+      {/* Left Interactive Google Maps Canvas (Flex Height Avoiding Quota Banner Overflow) */}
+      <div className="relative flex-1 min-h-[520px] flex flex-col">
         {/* Top Floating Search & Map Controls Bar */}
         <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
           {/* Places API (New) Autocomplete Search */}
@@ -285,7 +285,7 @@ function EarthRelayInner({
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search Earth locations via Places API (New)..."
                   aria-label="Search Earth Relay location"
-                  className="w-full pl-9 pr-3 py-2 text-xs text-[#06231c] placeholder:text-[#7a9289] bg-transparent rounded-md focus:outline-none"
+                  className="w-full pl-9 pr-3 py-2 text-xs text-[#144338] placeholder:text-[#7a9289] bg-transparent rounded-md focus:outline-none"
                 />
                 {(isLoading || searchBusy) && (
                   <span className="pr-3 text-[10px] font-mono text-[#7c6318] whitespace-nowrap">
@@ -307,7 +307,7 @@ function EarthRelayInner({
                         <button
                           type="button"
                           onClick={() => handleSelectSuggestion(suggestion)}
-                          className="w-full text-left px-3 py-2 text-xs text-[#06231c] hover:bg-[#edf5f2] transition-colors flex items-start gap-2 cursor-pointer"
+                          className="w-full text-left px-3 py-2 text-xs text-[#144338] hover:bg-[#edf5f2] transition-colors flex items-start gap-2 cursor-pointer"
                         >
                           <MapPin className="w-3.5 h-3.5 text-[#7c6318] shrink-0 mt-0.5" />
                           <span className="leading-snug">{label}</span>
@@ -348,7 +348,7 @@ function EarthRelayInner({
             <button
               type="button"
               onClick={handleUseMyLocation}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#FFFFFF] text-[#06231c] border border-[#dce5e1] rounded-md shadow-md hover:border-[#06231c] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-[#FFFFFF] text-[#144338] border border-[#dce5e1] rounded-md shadow-md hover:border-[#144338] transition-colors cursor-pointer"
             >
               <LocateFixed className="w-3.5 h-3.5 text-[#7c6318]" />
               <span>Locate Me</span>
@@ -400,7 +400,7 @@ function EarthRelayInner({
                 position={activePin.position}
                 onCloseClick={() => setActivePinId(null)}
               >
-                <div className="max-w-xs p-1 text-[#06231c]">
+                <div className="max-w-xs p-1 text-[#144338]">
                   <div className="font-serif text-sm font-semibold leading-snug">
                     {activePin.title}
                   </div>
@@ -420,7 +420,7 @@ function EarthRelayInner({
                       href={activePin.googleMapsURI}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#06231c] underline mt-1.5"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#144338] underline mt-1.5"
                     >
                       <span>Open in Google Maps</span>
                       <ExternalLink className="w-3 h-3" />
@@ -438,7 +438,7 @@ function EarthRelayInner({
             <Compass className="w-3.5 h-3.5 text-[#7c6318]" />
             <span>
               Search any real-world location or click the map to pin an Earth Relay beacon linked to{' '}
-              <strong className="text-[#06231c]">
+              <strong className="text-[#144338]">
                 {activePlanet.id} · {activePlanet.name}
               </strong>
               .
@@ -448,7 +448,7 @@ function EarthRelayInner({
             href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_mcp_codeassist_v1_aistudio"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#526e65] hover:text-[#06231c] underline whitespace-nowrap"
+            className="text-[#526e65] hover:text-[#144338] underline whitespace-nowrap"
           >
             Google Maps Terms
           </a>
@@ -456,14 +456,14 @@ function EarthRelayInner({
       </div>
 
       {/* Right Archival Inspector Rail: Active Earth Relay Beacons + PlanetInspectorCard */}
-      <aside className="w-full lg:w-[400px] xl:w-[420px] shrink-0 border-t lg:border-t-0 lg:border-l border-[#dce5e1] bg-[#F8F9FA] overflow-y-auto p-4 flex flex-col gap-4">
+      <aside className="w-full lg:w-[400px] xl:w-[420px] shrink-0 border-t lg:border-t-0 lg:border-l border-[#dce5e1] bg-[#F8F9FA] overflow-y-auto lg:max-h-[calc(100vh-61px)] p-4 flex flex-col gap-4">
         <div className="bg-[#FFFFFF] border border-[#dce5e1] rounded-md p-3.5 flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] font-mono uppercase tracking-wider text-[#7c6318]">
                 felix.null · Earth ↔ Aeiloria Relay
               </p>
-              <h1 className="font-serif text-lg font-semibold text-[#06231c] leading-tight">
+              <h1 className="font-serif text-lg font-semibold text-[#144338] leading-tight">
                 Earth Relay Anchor Pins
               </h1>
             </div>
@@ -494,7 +494,7 @@ function EarthRelayInner({
                       onClick={() => handleFocusPin(pin)}
                       className="text-left min-w-0 flex-1 cursor-pointer"
                     >
-                      <div className="text-xs font-semibold text-[#06231c] truncate">
+                      <div className="text-xs font-semibold text-[#144338] truncate">
                         {pin.title}
                       </div>
                       <div className="text-[11px] font-mono text-[#7c6318] mt-0.5">
@@ -505,7 +505,7 @@ function EarthRelayInner({
                       type="button"
                       onClick={() => handleRemovePin(pin.id)}
                       aria-label={`Remove ${pin.title}`}
-                      className="p-1 text-[#526e65] hover:text-[#06231c] cursor-pointer shrink-0"
+                      className="p-1 text-[#526e65] hover:text-[#144338] cursor-pointer shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -540,7 +540,7 @@ export function EarthRelayMap({
     return (
       <main className="flex-1 flex items-center justify-center bg-[#F8F9FA] p-6">
         <div className="max-w-md bg-[#FFFFFF] border border-[#dce5e1] rounded-md p-6 text-center space-y-2">
-          <h1 className="font-serif text-xl font-semibold text-[#06231c]">
+          <h1 className="font-serif text-xl font-semibold text-[#144338]">
             Earth Relay Map Unavailable
           </h1>
           <p className="text-xs text-[#3d5950] leading-relaxed">

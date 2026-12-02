@@ -46,7 +46,7 @@ export function InspectorPanel({
           )}
         </div>
 
-        <h2 className="font-serif text-2xl font-semibold text-[#06231c] leading-tight text-balance">
+        <h2 className="font-serif text-2xl font-semibold text-[#144338] leading-tight text-balance">
           {node.name}
         </h2>
         <p className="text-sm text-[#3d5950] mt-1 leading-snug">{node.subtitle}</p>
@@ -63,7 +63,7 @@ export function InspectorPanel({
               <Layers className="w-3.5 h-3.5 text-[#8a6d1c]" />
               Harmonic Band
             </dt>
-            <dd className="text-sm font-mono tabular-nums text-[#06231c]">{node.harmonicBand}</dd>
+            <dd className="text-sm font-mono tabular-nums text-[#144338]">{node.harmonicBand}</dd>
           </div>
 
           <div className="py-3">
@@ -71,7 +71,7 @@ export function InspectorPanel({
               <KeyRound className="w-3.5 h-3.5 text-[#8a6d1c]" />
               Portal Key
             </dt>
-            <dd className="text-sm text-[#06231c] leading-relaxed">{node.portalKey}</dd>
+            <dd className="text-sm text-[#144338] leading-relaxed">{node.portalKey}</dd>
           </div>
 
           <div className="py-3">
@@ -105,7 +105,7 @@ export function InspectorPanel({
           </h3>
           <ul className="space-y-1.5">
             {node.connectedRealms.map((realm) => (
-              <li key={realm} className="text-sm text-[#06231c] flex items-start gap-2">
+              <li key={realm} className="text-sm text-[#144338] flex items-start gap-2">
                 <span className="text-[#d4af37] mt-0.5 select-none" aria-hidden="true">→</span>
                 <span>{realm}</span>
               </li>

@@ -75,6 +75,10 @@ export function Paramecia3DViewport({
     controllerRef.current = ctrl;
     registerCaptureRef.current(() => ctrl.capturePng());
 
+    if (selectedNodeId && ATLAS_NODES[selectedNodeId]?.plate === 'paramecia') {
+      ctrl.focusLandmark(selectedNodeId);
+    }
+
     return () => {
       registerCaptureRef.current(null);
       ctrl.dispose();
@@ -87,14 +91,6 @@ export function Paramecia3DViewport({
   useEffect(() => {
     controllerRef.current?.updateOptions(options);
   }, [options]);
-
-  // Focus target landmark when diving into Paramecia 3D from Galaxy or another plate
-  useEffect(() => {
-    const match = PARAMECIA_3D_LANDMARKS.find((lm) => lm.atlasNodeId === selectedNodeId);
-    if (match && selectedNodeId !== 'whisperwoods-island') {
-      controllerRef.current?.focusLandmark(selectedNodeId);
-    }
-  }, [selectedNodeId]);
 
   // Keyboard shortcut H toggles Cinema / Zen Mode bottom dock
   useEffect(() => {
@@ -141,8 +137,8 @@ export function Paramecia3DViewport({
 
       {/* WebGL Context Lost Fallback */}
       {contextLost && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#F8F9FA] text-[#06231c] p-6">
-          <div className="max-w-md text-center space-y-3 border border-[#06231c]/25 rounded-md p-6 bg-[#FFFFFF]">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#F8F9FA] text-[#144338] p-6">
+          <div className="max-w-md text-center space-y-3 border border-[#144338]/25 rounded-md p-6 bg-[#FFFFFF]">
             <h2 className="font-serif text-2xl font-semibold">3D Graphics Context Paused</h2>
             <p className="text-sm text-[#3d5950] leading-relaxed">
               The WebGL context was temporarily suspended. Switch to the 2D SVG sea chart to keep exploring Paramecia, Triquel, and Whisperwoods.
@@ -161,7 +157,7 @@ export function Paramecia3DViewport({
       {/* Top-Left Luminous Landmark Dossier Card (Solid/RGBA — No backdrop-blur over WebGL) */}
       <div className="pointer-events-none absolute top-5 left-5 z-10 max-w-sm">
         {showCard && activeNode ? (
-          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md border border-[#06231c]/20 bg-[#F8F9FA]/95 px-4 py-3.5 text-[#06231c] shadow-[0_10px_28px_rgba(6,35,28,0.14)]">
+          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md border border-[#144338]/20 bg-[#F8F9FA]/95 px-4 py-3.5 text-[#144338] shadow-[0_10px_28px_rgba(20,67,56,0.14)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[#8a6c16]">
@@ -173,7 +169,7 @@ export function Paramecia3DViewport({
                     </>
                   )}
                 </div>
-                <h2 className="font-serif text-xl font-semibold text-[#06231c] leading-snug mt-0.5">
+                <h2 className="font-serif text-xl font-semibold text-[#144338] leading-snug mt-0.5">
                   {activeNode.name}
                 </h2>
                 <p className="text-[11px] text-[#4c6960] mt-0.5">{activeNode.subtitle}</p>
@@ -182,7 +178,7 @@ export function Paramecia3DViewport({
                 type="button"
                 onClick={() => setShowCard(false)}
                 aria-label="Close landmark details"
-                className="p-1 text-[#526e65] hover:text-[#06231c] transition-colors cursor-pointer shrink-0"
+                className="p-1 text-[#526e65] hover:text-[#144338] transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -195,11 +191,11 @@ export function Paramecia3DViewport({
             <div className="mt-3 pt-2.5 border-t border-[#dce5e1] space-y-1.5 text-[11px]">
               <div>
                 <span className="text-[#526e65]">Harmonic Band: </span>
-                <span className="font-mono text-[#06231c]">{activeNode.harmonicBand}</span>
+                <span className="font-mono text-[#144338]">{activeNode.harmonicBand}</span>
               </div>
               <div>
                 <span className="text-[#526e65]">Portal Key: </span>
-                <span className="text-[#06231c]">{activeNode.portalKey}</span>
+                <span className="text-[#144338]">{activeNode.portalKey}</span>
               </div>
               <div>
                 <span className="text-[#526e65]">felix.null Covenant: </span>
@@ -230,19 +226,19 @@ export function Paramecia3DViewport({
               <button
                 type="button"
                 onClick={onSwitchTo2D}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#06231c]/25 bg-[#FFFFFF] text-[#06231c] text-xs font-medium hover:bg-[#edf3f1] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#144338]/25 bg-[#FFFFFF] text-[#144338] text-xs font-medium hover:bg-[#edf3f1] transition-colors cursor-pointer whitespace-nowrap"
               >
-                <MapIcon className="w-3.5 h-3.5 text-[#06231c]" />
+                <MapIcon className="w-3.5 h-3.5 text-[#144338]" />
                 <span>2D SVG Plate</span>
               </button>
             </div>
           </div>
         ) : (
-          <div className="pointer-events-auto rounded-md border border-[#06231c]/20 bg-[#F8F9FA]/92 px-4 py-3 text-[#06231c]">
+          <div className="pointer-events-auto rounded-md border border-[#144338]/20 bg-[#F8F9FA]/92 px-4 py-3 text-[#144338]">
             <p className="text-[11px] font-mono text-[#8a6c16] tracking-wide">
               PARAMECIA ARCHIPELAGO · TRIQUEL &amp; WHISPERWOODS
             </p>
-            <h1 className="font-serif text-xl font-semibold text-[#06231c] mt-0.5">
+            <h1 className="font-serif text-xl font-semibold text-[#144338] mt-0.5">
               3D Living Ocean View
             </h1>
             <p className="text-xs text-[#3d5950] mt-1">
@@ -254,7 +250,7 @@ export function Paramecia3DViewport({
 
       {/* Top-Right Compact Mode Switch & Hover Readout */}
       <div className="absolute top-5 right-5 z-10 flex flex-col items-end gap-2">
-        <div className="flex items-center gap-1 p-0.5 rounded-md border border-[#06231c]/20 bg-[#F8F9FA]/95 shadow-[0_6px_18px_rgba(6,35,28,0.1)]">
+        <div className="flex items-center gap-1 p-0.5 rounded-md border border-[#144338]/20 bg-[#F8F9FA]/95 shadow-[0_6px_18px_rgba(20,67,56,0.1)]">
           <button
             type="button"
             className="px-3 py-1 text-xs font-medium rounded bg-[#145244] text-[#F8F9FA] whitespace-nowrap cursor-default"
@@ -264,14 +260,14 @@ export function Paramecia3DViewport({
           <button
             type="button"
             onClick={onSwitchTo2D}
-            className="px-3 py-1 text-xs font-medium rounded text-[#2c4a41] hover:text-[#06231c] transition-colors whitespace-nowrap cursor-pointer"
+            className="px-3 py-1 text-xs font-medium rounded text-[#2c4a41] hover:text-[#144338] transition-colors whitespace-nowrap cursor-pointer"
           >
             2D SVG Plate
           </button>
         </div>
 
         {hoveredLabel && (
-          <div className="pointer-events-none rounded border border-[#06231c]/25 bg-[#F8F9FA]/95 px-3 py-1.5 text-xs font-medium text-[#06231c] shadow-sm">
+          <div className="pointer-events-none rounded border border-[#144338]/25 bg-[#F8F9FA]/95 px-3 py-1.5 text-xs font-medium text-[#144338] shadow-sm">
             {hoveredLabel}
           </div>
         )}
@@ -291,19 +287,19 @@ export function Paramecia3DViewport({
         <button
           type="button"
           onClick={() => setDockOpen((v) => !v)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-md border border-b-0 border-[#06231c]/20 bg-[#F8F9FA]/96 text-[11px] font-medium text-[#06231c] hover:text-[#8a6c16] transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-t-md border border-b-0 border-[#144338]/20 bg-[#F8F9FA]/96 text-[11px] font-medium text-[#144338] hover:text-[#8a6c16] transition-colors cursor-pointer whitespace-nowrap"
         >
           {dockOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
           <span>{dockOpen ? 'Hide Controls (H)' : 'Show Controls (H)'}</span>
         </button>
 
-        <div className="w-full rounded-md border border-[#06231c]/20 bg-[#F8F9FA]/96 px-4 py-3 text-[#06231c] shadow-[0_12px_32px_rgba(6,35,28,0.16)] space-y-2.5">
+        <div className="w-full rounded-md border border-[#144338]/20 bg-[#F8F9FA]/96 px-4 py-3 text-[#144338] shadow-[0_12px_32px_rgba(20,67,56,0.16)] space-y-2.5">
           {/* Row 1: Camera Fly-To Presets */}
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
             <button
               type="button"
               onClick={() => handleFocusPreset(null)}
-              className="px-2.5 py-1.5 text-xs font-medium rounded border bg-[#FFFFFF] text-[#06231c] border-[#c4d5ce] hover:border-[#06231c] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="px-2.5 py-1.5 text-xs font-medium rounded border bg-[#FFFFFF] text-[#144338] border-[#c4d5ce] hover:border-[#144338] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Overview
             </button>
@@ -345,8 +341,8 @@ export function Paramecia3DViewport({
                     }
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       active
-                        ? 'bg-[#e6f2ee] border-[#06231c]/35 text-[#06231c]'
-                        : 'bg-[#FFFFFF] border-[#dce5e1] text-[#6d857d] hover:text-[#06231c]'
+                        ? 'bg-[#e6f2ee] border-[#144338]/35 text-[#144338]'
+                        : 'bg-[#FFFFFF] border-[#dce5e1] text-[#6d857d] hover:text-[#144338]'
                     }`}
                   >
                     {active ? <Eye className="w-3 h-3 text-[#00a8c6]" /> : <EyeOff className="w-3 h-3" />}
@@ -358,7 +354,7 @@ export function Paramecia3DViewport({
               <button
                 type="button"
                 onClick={() => setOptions((prev) => ({ ...prev, autoOrbit: !prev.autoOrbit }))}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-[#c4d5ce] bg-[#FFFFFF] text-[#06231c] hover:border-[#06231c] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-[#c4d5ce] bg-[#FFFFFF] text-[#144338] hover:border-[#144338] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {options.autoOrbit ? (
                   <Pause className="w-3 h-3 text-[#8a6c16]" />
@@ -373,7 +369,7 @@ export function Paramecia3DViewport({
               <button
                 type="button"
                 onClick={handleResetView}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-[#c4d5ce] bg-[#FFFFFF] text-[#06231c] hover:border-[#06231c] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded border border-[#c4d5ce] bg-[#FFFFFF] text-[#144338] hover:border-[#144338] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3 text-[#8a6c16]" />
                 <span>Reset View</span>

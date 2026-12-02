@@ -101,7 +101,7 @@ export function MapViewport({
       {/* Workspace Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-[#dce5e1] bg-[#FFFFFF]">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
-          <span className="font-serif text-lg font-semibold text-[#06231c] tracking-tight whitespace-nowrap">
+          <span className="font-serif text-lg font-semibold text-[#144338] tracking-tight whitespace-nowrap">
             {plateLabel}
           </span>
           <span className="text-[#9cb2aa]" aria-hidden="true">·</span>
@@ -140,8 +140,8 @@ export function MapViewport({
                 aria-pressed={layer.active}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   layer.active
-                    ? 'bg-[#eef5f2] border-[#06231c]/30 text-[#06231c]'
-                    : 'bg-[#F8F9FA] border-[#dce5e1] text-[#6d857d] hover:text-[#06231c]'
+                    ? 'bg-[#eef5f2] border-[#144338]/30 text-[#144338]'
+                    : 'bg-[#F8F9FA] border-[#dce5e1] text-[#6d857d] hover:text-[#144338]'
                 }`}
               >
                 {layer.active ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -156,7 +156,7 @@ export function MapViewport({
               onClick={handleZoomOut}
               aria-label="Zoom out"
               title="Zoom out"
-              className="p-1.5 rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#06231c] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
+              className="p-1.5 rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#144338] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
@@ -168,7 +168,7 @@ export function MapViewport({
               onClick={handleZoomIn}
               aria-label="Zoom in"
               title="Zoom in"
-              className="p-1.5 rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#06231c] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
+              className="p-1.5 rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#144338] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
@@ -177,7 +177,7 @@ export function MapViewport({
               onClick={handleReset}
               aria-label="Reset view"
               title="Reset view"
-              className="p-1.5 rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#06231c] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
+              className="p-1.5 rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#144338] hover:bg-[#F1F5F3] transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
             </button>

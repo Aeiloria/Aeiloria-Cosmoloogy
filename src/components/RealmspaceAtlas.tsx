@@ -94,7 +94,7 @@ export function RealmspaceAtlas({ svgRef }: RealmspaceAtlasProps) {
               {activeNode.alignmentOrBand}
             </span>
           </div>
-          <h2 className="font-serif text-2xl font-semibold text-[#06231c] leading-tight text-balance">
+          <h2 className="font-serif text-2xl font-semibold text-[#144338] leading-tight text-balance">
             {activeNode.name}
           </h2>
           <p className="text-sm text-[#3d5950] mt-1 leading-snug">{activeNode.subtitle}</p>
@@ -112,7 +112,7 @@ export function RealmspaceAtlas({ svgRef }: RealmspaceAtlasProps) {
               </h3>
               <ul className="space-y-1.5">
                 {activeNode.torilCrossings.map((crossing) => (
-                  <li key={crossing} className="text-xs text-[#06231c] flex items-start gap-2">
+                  <li key={crossing} className="text-xs text-[#144338] flex items-start gap-2">
                     <span className="text-[#d4af37] select-none" aria-hidden="true">→</span>
                     <span>{crossing}</span>
                   </li>
@@ -135,7 +135,7 @@ export function RealmspaceAtlas({ svgRef }: RealmspaceAtlasProps) {
             <h3 className="text-xs font-semibold text-[#526e65] mb-2">
               Planar Connections
             </h3>
-            <p className="text-xs text-[#06231c] leading-relaxed">
+            <p className="text-xs text-[#144338] leading-relaxed">
               {activeNode.connectedPlanes.join(' · ')}
             </p>
           </div>

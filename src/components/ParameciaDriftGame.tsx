@@ -47,8 +47,8 @@ function ShieldPetalIcon({ filled }: { filled: boolean }) {
     >
       <path
         d="M12 2.5C15.8 5.2 19 9.2 19 13.8C19 17.8 15.9 21 12 21.5C8.1 21 5 17.8 5 13.8C5 9.2 8.2 5.2 12 2.5Z"
-        fill={filled ? '#00a8c6' : 'rgba(6, 35, 28, 0.12)'}
-        stroke={filled ? '#06231c' : 'rgba(6, 35, 28, 0.3)'}
+        fill={filled ? '#00a8c6' : 'rgba(20, 67, 56, 0.12)'}
+        stroke={filled ? '#144338' : 'rgba(20, 67, 56, 0.3)'}
         strokeWidth="1.5"
       />
       {filled && (
@@ -126,7 +126,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-50 w-screen h-screen bg-[#eef6f5] text-[#06231c] overflow-hidden select-none">
+    <div className="fixed inset-0 z-50 w-screen h-screen bg-[#eef6f5] text-[#144338] overflow-hidden select-none">
       {/* Isolated Full-Viewport 3D Game Canvas */}
       <div
         ref={mountRef}
@@ -141,7 +141,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
         <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-6 md:p-9">
           {/* Minimal Perimeter Utility Row (Top-Right Only — No Website Navbar) */}
           <div className="flex items-start justify-between">
-            <div className="text-[11px] font-mono tracking-wider uppercase text-[#1f4d3f] bg-[#F8F9FA]/90 border border-[#06231c]/15 rounded px-3 py-1.5">
+            <div className="text-[11px] font-mono tracking-wider uppercase text-[#1f4d3f] bg-[#F8F9FA]/90 border border-[#144338]/15 rounded px-3 py-1.5">
               felix.null · SG-11 Net-Zero · Everything Is Sentient
             </div>
 
@@ -150,7 +150,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
                 type="button"
                 onClick={toggleMute}
                 aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-                className="inline-flex items-center justify-center w-9 h-9 rounded border border-[#06231c]/20 bg-[#F8F9FA]/92 text-[#06231c] hover:border-[#06231c] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center w-9 h-9 rounded border border-[#144338]/20 bg-[#F8F9FA]/92 text-[#144338] hover:border-[#144338] transition-colors cursor-pointer"
               >
                 {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </button>
@@ -237,7 +237,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
               </button>
 
               {hud.bestScore > 0 && (
-                <div className="text-xs font-mono tabular-nums text-[#204a3e] bg-[#F8F9FA]/88 px-3 py-1 rounded border border-[#06231c]/15">
+                <div className="text-xs font-mono tabular-nums text-[#204a3e] bg-[#F8F9FA]/88 px-3 py-1 rounded border border-[#144338]/15">
                   Best Resonance: {hud.bestScore.toLocaleString()}
                 </div>
               )}
@@ -246,7 +246,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
 
           {/* Single Flat Control-Hint Line */}
           <div className="flex justify-center">
-            <div className="rounded bg-[#F8F9FA]/92 border border-[#06231c]/18 px-4 py-2 text-xs font-mono text-[#1f4238] text-center">
+            <div className="rounded bg-[#F8F9FA]/92 border border-[#144338]/18 px-4 py-2 text-xs font-mono text-[#1f4238] text-center">
               WASD / Arrows Steer · Space ConsentSignal Pulse · Shift Phase-Dash · Esc Pause · M Mute
             </div>
           </div>
@@ -261,7 +261,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
           {/* Top Perimeter Status Clusters */}
           <div className="flex items-start justify-between gap-4">
             {/* Top-Left: Shields + Planetary Harmony Counter */}
-            <div className="rounded-md border border-[#06231c]/20 bg-[#F8F9FA]/94 px-3.5 py-2.5 shadow-[0_6px_18px_rgba(6,35,28,0.12)] space-y-1.5">
+            <div className="rounded-md border border-[#144338]/20 bg-[#F8F9FA]/94 px-3.5 py-2.5 shadow-[0_6px_18px_rgba(20,67,56,0.12)] space-y-1.5">
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1" aria-label={`Shields: ${hud.shields} of ${hud.maxShields}`}>
                   {Array.from({ length: hud.maxShields }).map((_, idx) => (
@@ -274,7 +274,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
               </div>
               <div className="flex items-center gap-2 text-xs">
                 <span className="text-[#4a695f]">Harmonized:</span>
-                <span className="font-mono tabular-nums font-bold text-[#06231c]">
+                <span className="font-mono tabular-nums font-bold text-[#144338]">
                   {hud.planetsHarmonized}
                   {hud.endless ? '' : ` / ${hud.targetPlanets}`}
                 </span>
@@ -293,11 +293,11 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
 
             {/* Top-Right: Score, Combo, Mute & Pause */}
             <div className="flex items-start gap-2">
-              <div className="rounded-md border border-[#06231c]/20 bg-[#F8F9FA]/94 px-3.5 py-2 text-right shadow-[0_6px_18px_rgba(6,35,28,0.12)]">
+              <div className="rounded-md border border-[#144338]/20 bg-[#F8F9FA]/94 px-3.5 py-2 text-right shadow-[0_6px_18px_rgba(20,67,56,0.12)]">
                 <div className="text-[10px] font-mono uppercase tracking-wider text-[#4a695f]">
                   Resonance
                 </div>
-                <div className="font-mono tabular-nums text-xl font-bold text-[#06231c] leading-tight">
+                <div className="font-mono tabular-nums text-xl font-bold text-[#144338] leading-tight">
                   {hud.score.toLocaleString()}
                 </div>
                 <div className="text-[11px] font-mono tabular-nums text-[#8a6c16]">
@@ -331,13 +331,13 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
             <button
               type="button"
               onClick={() => controllerRef.current?.triggerPulse()}
-              className="pointer-events-auto w-44 rounded border border-[#06231c]/20 bg-[#F8F9FA]/92 px-3 py-2 text-left cursor-pointer hover:border-[#00a8c6] transition-colors"
+              className="pointer-events-auto w-44 rounded border border-[#144338]/20 bg-[#F8F9FA]/92 px-3 py-2 text-left cursor-pointer hover:border-[#00a8c6] transition-colors"
             >
               <div className="flex items-center justify-between text-[11px] font-mono">
-                <span className="font-semibold text-[#06231c]">ConsentSignal</span>
+                <span className="font-semibold text-[#144338]">ConsentSignal</span>
                 <span className="text-[#4a695f]">Space</span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full rounded bg-[#145244]/14 overflow-hidden">
+              <div className="mt-1.5 h-1.5 w-full rounded bg-[#144338]/12 overflow-hidden">
                 <div
                   className="h-full bg-[#00a8c6]"
                   style={{ width: `${Math.round(hud.pulseReady * 100)}%` }}
@@ -348,13 +348,13 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
             <button
               type="button"
               onClick={() => controllerRef.current?.triggerDash()}
-              className="pointer-events-auto w-44 rounded border border-[#145244]/22 bg-[#F8F9FA]/92 px-3 py-2 text-left cursor-pointer hover:border-[#d4af37] transition-colors"
+              className="pointer-events-auto w-44 rounded border border-[#144338]/20 bg-[#F8F9FA]/92 px-3 py-2 text-left cursor-pointer hover:border-[#d4af37] transition-colors"
             >
               <div className="flex items-center justify-between text-[11px] font-mono">
                 <span className="font-semibold text-[#144338]">Phase-Dash</span>
                 <span className="text-[#4a695f]">Shift</span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full rounded bg-[#145244]/14 overflow-hidden">
+              <div className="mt-1.5 h-1.5 w-full rounded bg-[#144338]/12 overflow-hidden">
                 <div
                   className="h-full bg-[#d4af37]"
                   style={{ width: `${Math.round(hud.dashReady * 100)}%` }}
@@ -370,7 +370,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
       {/* =================================================================== */}
       {(hud.phase === 'paused' || hud.phase === 'victory' || hud.phase === 'gameover') && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#174857]/45 p-6">
-          <div className="w-full max-w-md rounded-md border border-[#d4af37]/60 bg-[#F8F9FA] text-[#06231c] p-6 shadow-[0_20px_50px_rgba(6,35,28,0.35)] space-y-5">
+          <div className="w-full max-w-md rounded-md border border-[#d4af37]/60 bg-[#F8F9FA] text-[#144338] p-6 shadow-[0_20px_50px_rgba(20,67,56,0.35)] space-y-5">
             <div className="text-center space-y-1">
               <div className="text-[11px] font-mono uppercase tracking-widest text-[#8a6c16]">
                 {hud.phase === 'paused'
@@ -379,7 +379,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
                   ? '13th Virtue Resonance Achieved'
                   : 'ReEntryCheck Calibration Pause'}
               </div>
-              <h2 className="font-serif text-3xl font-bold text-[#06231c]">
+              <h2 className="font-serif text-3xl font-bold text-[#144338]">
                 {hud.phase === 'paused'
                   ? 'Paramecia Drift'
                   : hud.phase === 'victory'
@@ -398,7 +398,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
             <div className="grid grid-cols-2 gap-2.5 text-center">
               <div className="rounded border border-[#dce5e1] bg-[#FFFFFF] px-3 py-2.5">
                 <div className="text-[10px] font-mono uppercase text-[#526e65]">Resonance</div>
-                <div className="font-mono tabular-nums text-xl font-bold text-[#06231c]">
+                <div className="font-mono tabular-nums text-xl font-bold text-[#144338]">
                   {hud.score.toLocaleString()}
                 </div>
               </div>
@@ -410,7 +410,7 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
               </div>
               <div className="rounded border border-[#dce5e1] bg-[#FFFFFF] px-3 py-2.5">
                 <div className="text-[10px] font-mono uppercase text-[#526e65]">Worlds Harmonized</div>
-                <div className="font-mono tabular-nums text-lg font-semibold text-[#06231c]">
+                <div className="font-mono tabular-nums text-lg font-semibold text-[#144338]">
                   {hud.planetsHarmonized}
                   {hud.endless ? '' : ` / ${hud.targetPlanets}`}
                 </div>
@@ -463,14 +463,14 @@ export function ParameciaDriftGame({ onOpenAtlas }: ParameciaDriftGameProps) {
                 <button
                   type="button"
                   onClick={handleReturnTitle}
-                  className="px-3 py-2 rounded border border-[#dce5e1] bg-[#FFFFFF] text-xs font-medium text-[#244038] hover:border-[#06231c] transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded border border-[#dce5e1] bg-[#FFFFFF] text-xs font-medium text-[#244038] hover:border-[#144338] transition-colors cursor-pointer"
                 >
                   Title Screen
                 </button>
                 <button
                   type="button"
                   onClick={onOpenAtlas}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#dce5e1] bg-[#FFFFFF] text-xs font-medium text-[#244038] hover:border-[#06231c] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[#dce5e1] bg-[#FFFFFF] text-xs font-medium text-[#244038] hover:border-[#144338] transition-colors cursor-pointer"
                 >
                   <Compass className="w-3.5 h-3.5 text-[#8a6c16]" />
                   <span>Aeiloria Atlas</span>
