@@ -1,0 +1,6 @@
+{
+  "name": "Aeiloria Cartographic Atlas",
+  "description": "Interactive axonometric cartography of Paramecia, Triquel, Whisperwoods, the 12-Gate Kathara Spine, Andromeda M31* Twin-Core Loom, and connected Outer Realms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
