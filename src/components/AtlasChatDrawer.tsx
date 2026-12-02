@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import {
+  Check,
   Compass,
+  Copy,
   ExternalLink,
   Globe,
   LocateFixed,
@@ -94,7 +96,15 @@ const MODE_OPTIONS: Array<{
   },
 ];
 
-const STARTER_PROMPTS: Array<{ label: string; prompt: string; mode: ChatMode; persona: StewardPersona }> = [
+interface StarterPrompt {
+  label: string;
+  prompt: string;
+  mode: ChatMode;
+  persona: StewardPersona;
+  contextual?: boolean;
+}
+
+const STARTER_PROMPTS: StarterPrompt[] = [
   {
     label: 'Point 0 & 13 Planets overview',
     prompt:
@@ -115,6 +125,72 @@ const STARTER_PROMPTS: Array<{ label: string; prompt: string; mode: ChatMode; pe
     persona: 'orion',
   },
 ];
+
+function getContextualStarterPrompt(activeContextLabel?: string): StarterPrompt | null {
+  if (!activeContextLabel) return null;
+  const label = activeContextLabel.toLowerCase();
+  if (label.includes('paramecia')) {
+    return {
+      label: 'Explain Point 0 archipelago & branches',
+      prompt:
+        'Describe how Paramecia, the separate Triquel Sanctuary island, Whisperwoods, Rootspire, Emberstates, and the cautionary Hells Branch (18+) are laid out across Point 0.',
+      mode: 'general',
+      persona: 'felix',
+      contextual: true,
+    };
+  }
+  if (label.includes('kathara')) {
+    return {
+      label: 'Trace the 13 Kathara-Spine spheres',
+      prompt:
+        'Walk through how the 13 cosmic planets (P01–P13) align along the Kathara-Spine harmonic ladder up to Cyprea-Prime.',
+      mode: 'general',
+      persona: 'verya',
+      contextual: true,
+    };
+  }
+  if (label.includes('twin-core') || label.includes('twincore')) {
+    return {
+      label: 'Decode Twin-Core M31* dual lobes',
+      prompt:
+        'Explain the Amber-Basalt Reef, Shear-Span, Spire-Weave Atrium, and Spore Nursery inside the Andromeda M31* Twin-Core basin.',
+      mode: 'general',
+      persona: 'verya',
+      contextual: true,
+    };
+  }
+  if (label.includes('earth') || label.includes('relay')) {
+    return {
+      label: 'Earth Relay anchor sites',
+      prompt:
+        'Suggest notable coastal observatories, botanical sanctuaries, or astronomical sites on Earth suitable as Earth Relay anchor pins.',
+      mode: 'maps',
+      persona: 'orion',
+      contextual: true,
+    };
+  }
+  if (label.includes('directory') || label.includes('portal')) {
+    return {
+      label: 'Compare Star Gates SG-01 to SG-10',
+      prompt:
+        'Compare the canonical Star Gates (SG-01 through SG-10) and how travelers transit between Point 0 and the outer spheres.',
+      mode: 'general',
+      persona: 'felix',
+      contextual: true,
+    };
+  }
+  if (label.includes('realmspace') || label.includes('5e')) {
+    return {
+      label: 'Realmspace 5e isolation boundary',
+      prompt:
+        'Confirm how Realmspace 5e (Toril, Faerûn, and Wildspace) stays strictly isolated from Aeiloria canonical cosmology.',
+      mode: 'fast',
+      persona: 'verya',
+      contextual: true,
+    };
+  }
+  return null;
+}
 
 export function AtlasChatDrawer({
   isOpen,
@@ -138,15 +214,53 @@ export function AtlasChatDrawer({
     longitude: number;
   } | null>(null);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onToggle();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onToggle]);
+
+  const handleCopyMessage = async (id: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedId((curr) => (curr === id ? null : curr));
+      }, 1800);
+    } catch {
+      // Clipboard API unavailable in restricted context
+    }
+  };
+
+  const suggestedPrompts = useMemo(() => {
+    const contextual = getContextualStarterPrompt(activeContextLabel);
+    if (!contextual) return STARTER_PROMPTS;
+    return [contextual, ...STARTER_PROMPTS.slice(0, 2)];
+  }, [activeContextLabel]);
 
   useEffect(() => {
     if (isOpen) {
@@ -495,6 +609,33 @@ export function AtlasChatDrawer({
                         </ul>
                       </div>
                     )}
+
+                    {/* Reply Footer: Model Badge & One-Click Copy */}
+                    {!isUser && !msg.isError && msg.id !== 'welcome' && (
+                      <div className="mt-2 pt-1.5 border-t border-[#ebf1ee] flex items-center justify-between gap-2 text-[10px] text-[#526e65]">
+                        <span className="font-mono truncate">
+                          {msg.model ?? activeModeMeta.label}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyMessage(msg.id, msg.text)}
+                          aria-label="Copy response"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#dce5e1] bg-[#F8F9FA] text-[#144338] hover:border-[#145244] transition-colors cursor-pointer shrink-0"
+                        >
+                          {copiedId === msg.id ? (
+                            <>
+                              <Check className="w-3 h-3 text-[#145244]" />
+                              <span>Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3 text-[#7c6318]" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               );
@@ -514,14 +655,25 @@ export function AtlasChatDrawer({
                   Suggested Prompts{activeContextLabel ? ` · Viewing ${activeContextLabel}` : ''}
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  {STARTER_PROMPTS.map((item) => (
+                  {suggestedPrompts.map((item) => (
                     <button
                       key={item.label}
                       type="button"
                       onClick={() => sendMessage(item.prompt, item.mode, item.persona)}
-                      className="text-left px-2.5 py-2 rounded border border-[#dce5e1] bg-[#FFFFFF] hover:border-[#145244] text-xs text-[#144338] transition-colors cursor-pointer"
+                      className={`text-left px-2.5 py-2 rounded border text-xs text-[#144338] transition-colors cursor-pointer ${
+                        item.contextual
+                          ? 'border-[#d4af37] bg-[#fffdf7] hover:border-[#145244]'
+                          : 'border-[#dce5e1] bg-[#FFFFFF] hover:border-[#145244]'
+                      }`}
                     >
-                      <span className="font-semibold">{item.label}</span>
+                      <span className="font-semibold inline-flex items-center gap-1.5">
+                        {item.contextual && (
+                          <span className="text-[9px] font-mono uppercase tracking-wider px-1 py-0.25 rounded bg-[#f4ebd0] text-[#7c6318]">
+                            Current View
+                          </span>
+                        )}
+                        {item.label}
+                      </span>
                       <span className="block text-[11px] text-[#48665c] truncate mt-0.5">
                         {item.prompt}
                       </span>

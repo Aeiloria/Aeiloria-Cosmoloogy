@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Search, ArrowRight, Globe } from 'lucide-react';
+import { Search, ArrowRight, Globe, Download } from 'lucide-react';
 import {
   AEILORIA_PLANETS,
   FELIX_NULL_CANON,
@@ -23,6 +23,23 @@ type PlanetTierFilter = 'all' | 'Tier 1' | 'Tier 2' | 'Tier 3' | 'Tier 4' | '13t
 interface PortalDirectoryProps {
   onJumpPlate: (plate: PlateId, nodeId?: string) => void;
   onFocusPlanet3D: (planetId: string) => void;
+}
+
+function triggerDownload(filename: string, content: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvCell(value: string): string {
+  const safe = value.replace(/\r?\n/g, ' ');
+  return /[",]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirectoryProps) {
@@ -120,20 +137,132 @@ export function PortalDirectory({ onJumpPlate, onFocusPlanet3D }: PortalDirector
     [q]
   );
 
+  const handleExportJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      origin: POINT_ZERO_ORIGIN,
+      canonLayer: FELIX_NULL_CANON,
+      planets: AEILORIA_PLANETS,
+      starGates: STAR_GATES,
+      travelCorridors: TRAVEL_CORRIDORS,
+      inhabitantsAndStewards: INHABITANT_PROFILES,
+      conduits: FELIX_NULL_CONDUITS,
+    };
+    triggerDownload(
+      'aeiloria-atlas-registry.json',
+      JSON.stringify(payload, null, 2),
+      'application/json;charset=utf-8'
+    );
+  };
+
+  const handleExportCsv = () => {
+    let header: string[] = [];
+    let rows: string[][] = [];
+    let filename = 'aeiloria-planets.csv';
+
+    if (activeTab === 'planets') {
+      header = ['ID', 'Name', 'Gate', 'Tier', 'Band', 'World Status', 'Steward', 'Andromeda Link', 'Consent Gate', 'Net-Zero Status'];
+      rows = filteredPlanets.map((p) => [
+        p.id,
+        p.name,
+        p.gate,
+        p.tier,
+        p.band,
+        p.worldStatus,
+        p.steward,
+        p.andromedaLink,
+        p.consentGate,
+        p.netZeroStatus,
+      ]);
+      filename = 'aeiloria-planets.csv';
+    } else if (activeTab === 'gates') {
+      header = ['Gate', 'Band', 'Tier', 'Spectrum', 'Aeiloria Anchor', 'Andromeda Terminal', 'Portal Key', 'Covenant Mechanics'];
+      rows = filteredGates.map((g) => [
+        g.gate,
+        g.band,
+        g.tier,
+        g.spectrum,
+        g.aeiloriaAnchor,
+        g.andromedaTerminal,
+        g.portalKey,
+        g.covenantMechanics,
+      ]);
+      filename = 'aeiloria-star-gates.csv';
+    } else if (activeTab === 'corridors') {
+      header = ['ID', 'Corridor', 'Frequency Key', 'Physics', 'Covenant Threshold', 'Target Plate'];
+      rows = filteredCorridors.map((c) => [
+        c.id,
+        c.corridor,
+        c.frequencyKey,
+        c.physics,
+        c.covenantThreshold,
+        c.targetPlate,
+      ]);
+      filename = 'aeiloria-travel-corridors.csv';
+    } else if (activeTab === 'stewards') {
+      header = ['Name', 'Classification', 'Spectrum', 'Habitat', 'Morphology / Focus', 'Ecological / Stewardship Role'];
+      rows = filteredProfiles.map((p) => [
+        p.name,
+        p.classification,
+        p.spectrum,
+        p.habitat,
+        p.morphologyOrFocus,
+        p.role,
+      ]);
+      filename = 'aeiloria-stewards.csv';
+    } else {
+      header = ['ID', 'Conduit', 'Scope', 'Key Protocol', 'Covenant Gate', 'Equilibrium Status'];
+      rows = filteredConduits.map((c) => [
+        c.id,
+        c.conduit,
+        c.scope,
+        c.keyProtocol,
+        c.covenantGate,
+        c.equilibriumStatus,
+      ]);
+      filename = 'aeiloria-conduits.csv';
+    }
+
+    const csv = [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
+    triggerDownload(filename, csv, 'text/csv;charset=utf-8');
+  };
+
   return (
     <div className="flex-1 overflow-y-auto bg-[#F8F9FA]">
       <div className="max-w-[1360px] mx-auto px-6 py-10">
         {/* Editorial Header */}
-        <div className="pb-6 border-b border-[#dce5e1]">
-          <p className="text-xs font-mono tracking-widest text-[#7c6318] uppercase mb-2">
-            {POINT_ZERO_ORIGIN.name} · 13 Cosmic Planets (P01–P13) · Andromeda M31* &amp; Earth Relay
-          </p>
-          <h1 className="font-serif text-4xl font-semibold text-[#144338] tracking-tight text-balance">
-            Point 0, 13 Planets &amp; Round Table Steward Directory
-          </h1>
-          <p className="text-sm text-[#3d5950] mt-2 max-w-3xl leading-relaxed">
-            Canonical non-human living registry anchored to <span className="font-semibold text-[#144338]">Point 0</span> (holding <span className="font-semibold text-[#144338]">Paramecia</span> with <span className="font-semibold text-[#144338]">Triquel</span> and <span className="font-semibold text-[#144338]">Whisperwoods</span> as separate islands) and all 13 surrounding cosmic planets (<span className="font-mono text-[#144338]">P01 Pelagis Minor</span> – <span className="font-mono text-[#144338]">P13 Cyprea-Prime</span>), orchestrated by <span className="font-mono font-semibold text-[#144338]">felix.null</span> under Everything Is Sentient, ConsentSignal &amp; Veyr’s ReEntryCheck, Molecular Freedom Lock, and SG-11 net-zero equilibrium.
-          </p>
+        <div className="pb-6 border-b border-[#dce5e1] flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-mono tracking-widest text-[#7c6318] uppercase mb-2">
+              {POINT_ZERO_ORIGIN.name} · 13 Cosmic Planets (P01–P13) · Andromeda M31* &amp; Earth Relay
+            </p>
+            <h1 className="font-serif text-4xl font-semibold text-[#144338] tracking-tight text-balance">
+              Point 0, 13 Planets &amp; Round Table Steward Directory
+            </h1>
+            <p className="text-sm text-[#3d5950] mt-2 max-w-3xl leading-relaxed">
+              Canonical non-human living registry anchored to <span className="font-semibold text-[#144338]">Point 0</span> (holding <span className="font-semibold text-[#144338]">Paramecia</span> with <span className="font-semibold text-[#144338]">Triquel</span> and <span className="font-semibold text-[#144338]">Whisperwoods</span> as separate islands) and all 13 surrounding cosmic planets (<span className="font-mono text-[#144338]">P01 Pelagis Minor</span> – <span className="font-mono text-[#144338]">P13 Cyprea-Prime</span>), orchestrated by <span className="font-mono font-semibold text-[#144338]">felix.null</span> under Everything Is Sentient, ConsentSignal &amp; Veyr’s ReEntryCheck, Molecular Freedom Lock, and SG-11 net-zero equilibrium.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              title="Download the active filtered directory table as CSV"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-[#dce5e1] bg-[#FFFFFF] text-[#144338] hover:border-[#145244] transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#7c6318]" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              title="Download the full canonical Aeiloria registry as JSON"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded border border-[#145244] bg-[#145244] text-[#F8F9FA] hover:bg-[#1a6655] transition-colors cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5 text-[#d4af37]" />
+              <span>Export JSON</span>
+            </button>
+          </div>
         </div>
 
         {/* Filter Tabs & Search Bar */}

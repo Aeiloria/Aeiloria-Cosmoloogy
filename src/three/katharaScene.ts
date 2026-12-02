@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { AEILORIA_PLANETS, AeiloriaPlanet } from '../data/atlasData';
 import {
+  create3DLabelSprite,
   createContactShadowTexture,
   createMineralBumpTexture,
   createSoftGlowTexture,
@@ -13,6 +14,7 @@ export interface Kathara3DOptions {
   showPlanets: boolean;
   showTelemetry: boolean;
   showPartiki: boolean;
+  showLabels: boolean;
   autoOrbit: boolean;
 }
 
@@ -357,6 +359,8 @@ export function initKathara3DScene(
 
   const planetAnchors: PlanetAnchor[] = [];
   const clickableProxies: THREE.Mesh[] = [];
+  const labelSprites: THREE.Sprite[] = [];
+  const labelTextures: THREE.CanvasTexture[] = [];
   const proxyGeo = new THREE.SphereGeometry(1.55, 10, 10);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -454,6 +458,19 @@ export function initKathara3DScene(
     );
     glowSprite.scale.setScalar(bodyRadius * 4.2);
     worldGroup.add(glowSprite);
+
+    const { sprite: labelSprite, texture: labelTex } = create3DLabelSprite(
+      `${planet.id} · ${planet.name}`,
+      planet.gate,
+      planet.accentColor,
+      isCrown ? 4.4 : 3.2,
+      'archival'
+    );
+    labelSprite.position.set(0, bodyRadius + 1.15, 0);
+    labelSprite.visible = opts.showLabels;
+    worldGroup.add(labelSprite);
+    labelSprites.push(labelSprite);
+    labelTextures.push(labelTex);
 
     // Dedicated Layer-1 Clickable Proxy
     const proxy = new THREE.Mesh(proxyGeo, proxyMat);
@@ -740,6 +757,9 @@ export function initKathara3DScene(
       planetsGroup.visible = opts.showPlanets;
       pulseMesh.visible = opts.showTelemetry;
       partikiMesh.visible = opts.showPartiki;
+      for (const s of labelSprites) {
+        s.visible = opts.showLabels && opts.showPlanets;
+      }
     },
     focusPlanet(planetId: string | null) {
       if (!planetId) {
@@ -787,6 +807,7 @@ export function initKathara3DScene(
         }
       });
 
+      for (const tex of labelTextures) tex.dispose();
       glowTex.dispose();
       shadowTex.dispose();
       mineralBump.dispose();

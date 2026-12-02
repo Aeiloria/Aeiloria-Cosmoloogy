@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
+  create3DLabelSprite,
   createContactShadowTexture,
   createMineralBumpTexture,
   createSoftGlowTexture,
@@ -56,6 +57,7 @@ export interface TwinCore3DOptions {
   showSpores: boolean;
   showTelemetry: boolean;
   showWeavers: boolean;
+  showLabels: boolean;
   autoOrbit: boolean;
 }
 
@@ -305,12 +307,13 @@ export function initTwinCore3DScene(
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   starGeo.setAttribute('color', new THREE.BufferAttribute(starCols, 3));
   const starMat = new THREE.PointsMaterial({
-    size: 0.55,
+    size: 0.65,
     map: glowTex,
     vertexColors: true,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
     depthWrite: false,
+    fog: false,
     blending: THREE.AdditiveBlending,
   });
   const starField = new THREE.Points(starGeo, starMat);
@@ -889,6 +892,25 @@ export function initTwinCore3DScene(
   // DEDICATED LAYER-1 CLICKABLE PROXIES
   // =========================================================================
   const clickableProxies: THREE.Mesh[] = [];
+  const labelTextures: THREE.CanvasTexture[] = [];
+  const labelsGroup = new THREE.Group();
+  labelsGroup.visible = opts.showLabels;
+  scene.add(labelsGroup);
+
+  const tcLabelAccents: Record<string, string> = {
+    'tc-reef': '#d4af37',
+    'tc-causeway': '#00cfe8',
+    'tc-atrium': '#e04098',
+    'tc-nursery': '#22c55e',
+  };
+
+  const tcLabelSubtitles: Record<string, string> = {
+    'tc-reef': 'P1 ANCHOR · SG-8',
+    'tc-causeway': '13TH VIRTUE THREAD',
+    'tc-atrium': 'M31* ANCHOR · SG-8',
+    'tc-nursery': 'SEALED CANOPY',
+  };
+
   const proxyGeo = new THREE.SphereGeometry(3.6, 12, 12);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -899,6 +921,18 @@ export function initTwinCore3DScene(
     proxy.userData = { landmark: lm };
     scene.add(proxy);
     clickableProxies.push(proxy);
+
+    const { sprite, texture } = create3DLabelSprite(
+      lm.shortLabel,
+      tcLabelSubtitles[lm.atlasNodeId] ?? 'M31* BASIN',
+      tcLabelAccents[lm.atlasNodeId] ?? '#d4af37',
+      5.2,
+      'celestial'
+    );
+    sprite.position.set(lm.position[0], lm.position[1] + 5.8, lm.position[2]);
+    sprite.renderOrder = 20;
+    labelsGroup.add(sprite);
+    labelTextures.push(texture);
   });
 
   // =========================================================================
@@ -1110,6 +1144,7 @@ export function initTwinCore3DScene(
       sporeMesh.visible = opts.showSpores;
       pulseMesh.visible = opts.showTelemetry;
       weaversGroup.visible = opts.showWeavers;
+      labelsGroup.visible = opts.showLabels;
     },
     focusLandmark(atlasNodeId: string | null) {
       if (!atlasNodeId) {
@@ -1157,6 +1192,7 @@ export function initTwinCore3DScene(
         }
       });
 
+      for (const tex of labelTextures) tex.dispose();
       glowTex.dispose();
       shadowTex.dispose();
       mineralBump.dispose();

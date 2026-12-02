@@ -4,6 +4,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GALAXY_LANDMARKS, GALAXY_OVERVIEW_CAMERA, GalaxyLandmark } from '../data/galaxyData';
 import { AEILORIA_PLANETS } from '../data/atlasData';
 import {
+  create3DLabelSprite,
   createMineralBumpTexture,
   createNebulaWispTexture,
   createOceanWaveBumpTexture,
@@ -79,81 +80,6 @@ function createCelestialSkyDome(): THREE.Mesh {
   const dome = new THREE.Mesh(geo, mat);
   dome.renderOrder = -10;
   return dome;
-}
-
-/**
- * Crisp 3D callout label sprite rendered via procedural CanvasTexture (zero external assets).
- */
-function createLabelSprite(
-  title: string,
-  subtitle: string | null,
-  accentHex: string,
-  scaleWidth: number
-): { sprite: THREE.Sprite; texture: THREE.CanvasTexture } {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = subtitle ? 128 : 96;
-  const ctx = canvas.getContext('2d')!;
-
-  const w = canvas.width;
-  const h = canvas.height;
-  const r = 18;
-
-  // Archival translucent sapphire-teal pill with antique-gold accent rim (zero black)
-  ctx.fillStyle = 'rgba(18, 52, 74, 0.88)';
-  ctx.beginPath();
-  ctx.moveTo(r, 4);
-  ctx.lineTo(w - r, 4);
-  ctx.quadraticCurveTo(w - 4, 4, w - 4, r);
-  ctx.lineTo(w - 4, h - r);
-  ctx.quadraticCurveTo(w - 4, h - 4, w - r, h - 4);
-  ctx.lineTo(r, h - 4);
-  ctx.quadraticCurveTo(4, h - 4, 4, h - r);
-  ctx.lineTo(4, r);
-  ctx.quadraticCurveTo(4, 4, r, 4);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.strokeStyle = accentHex;
-  ctx.lineWidth = 4;
-  ctx.stroke();
-
-  // Accent indicator dot
-  ctx.fillStyle = accentHex;
-  ctx.beginPath();
-  ctx.arc(34, h / 2, 11, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  if (subtitle) {
-    ctx.fillStyle = '#F8F9FA';
-    ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
-    ctx.fillText(title, 60, h * 0.36, w - 78);
-    ctx.fillStyle = '#d4af37';
-    ctx.font = '600 24px "JetBrains Mono", ui-monospace, monospace';
-    ctx.fillText(subtitle, 60, h * 0.72, w - 78);
-  } else {
-    ctx.fillStyle = '#F8F9FA';
-    ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
-    ctx.fillText(title, 60, h * 0.52, w - 78);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-
-  const mat = new THREE.SpriteMaterial({
-    map: texture,
-    transparent: true,
-    depthTest: true,
-    depthWrite: false,
-    fog: false,
-  });
-  const sprite = new THREE.Sprite(mat);
-  const aspect = h / w;
-  sprite.scale.set(scaleWidth, scaleWidth * aspect, 1);
-  return { sprite, texture };
 }
 
 function createGalaxyStarField(): {
@@ -1989,7 +1915,7 @@ export function initGalaxyScene(
     scene.add(proxy);
     landmarkProxies.push(proxy);
 
-    const { sprite, texture } = createLabelSprite(
+    const { sprite, texture } = create3DLabelSprite(
       lm.shortLabel,
       lm.id === 'aeiloria-cosmos' ? 'POINT-0 CORE' : lm.gateId.split('·')[0].trim(),
       lm.accentHex,
@@ -2148,7 +2074,7 @@ export function initGalaxyScene(
 
     // Floating 3D Planet Label Sprite
     const labelYOffset = radius + 1.2;
-    const { sprite: pLabel, texture: pLabelTex } = createLabelSprite(
+    const { sprite: pLabel, texture: pLabelTex } = create3DLabelSprite(
       `${planet.id} · ${planet.name}`,
       planet.gate,
       planet.accentColor,

@@ -8,6 +8,7 @@ import { KatharaSpineMap } from './components/maps/KatharaSpineMap';
 import { TwinCoreLoomMap } from './components/maps/TwinCoreLoomMap';
 import { EmberstatesMap } from './components/maps/EmberstatesMap';
 import { CommandPalette } from './components/CommandPalette';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 // Code-split heavy 3D WebGL, Google Maps, Game, Directory, Realmspace & Chat bundles
 const Galaxy3DViewport = lazy(() =>
@@ -488,6 +489,10 @@ export default function App() {
       )}
 
       {/* Main Workspace */}
+      <ErrorBoundary
+        resetKey={`${activeView}-${parameciaMode}-${katharaMode}-${twinCoreMode}`}
+        onResetHome={() => handleSelectView('galaxy3d')}
+      >
       {activeView === 'galaxy3d' ? (
         <Suspense fallback={<ViewportFallback label="Loading 3D Andromeda & Aeiloria Cosmos" />}>
           <Galaxy3DViewport
@@ -649,6 +654,7 @@ export default function App() {
           />
         </main>
       )}
+      </ErrorBoundary>
 
       <Suspense fallback={null}>
         <AtlasChatDrawer

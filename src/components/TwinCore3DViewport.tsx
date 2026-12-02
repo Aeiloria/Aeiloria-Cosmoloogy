@@ -52,6 +52,7 @@ export function TwinCore3DViewport({
     showSpores: true,
     showTelemetry: true,
     showWeavers: true,
+    showLabels: true,
     autoOrbit: false,
   });
 
@@ -101,7 +102,11 @@ export function TwinCore3DViewport({
   // Keyboard shortcut H toggles bottom control dock
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === 'h' || e.key === 'H') {
@@ -161,9 +166,9 @@ export function TwinCore3DViewport({
       )}
 
       {/* Top-Left Architectural & 13-Planet Dossier Card (Bright Archival Paper — Zero Black) */}
-      <div className="pointer-events-none absolute top-5 left-5 z-10 w-[348px] max-w-[calc(100vw-2.5rem)]">
+      <div className="pointer-events-none absolute top-4 left-4 z-10 w-[340px] max-w-[calc(100vw-2rem)]">
         {showCard && activeNode ? (
-          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md border border-[#d4af37] bg-[#F8F9FA]/96 text-[#144338] shadow-[0_12px_32px_rgba(20,67,56,0.22)]">
+          <div className="pointer-events-auto max-h-[calc(100vh-248px)] overflow-y-auto rounded-md border border-[#d4af37] bg-[#F8F9FA]/96 text-[#144338] shadow-[0_12px_32px_rgba(20,67,56,0.22)]">
             {/* Segmented Switch: Twin-Core Terminal vs 13-Planet Cosmos Inspector */}
             <div className="flex items-center justify-between gap-2 px-3 pt-2.5 pb-2 border-b border-[#dce5e1] bg-[#FFFFFF]">
               <div className="flex items-center gap-1 p-0.5 rounded bg-[#edf3f0] border border-[#dce5e1]">
@@ -385,6 +390,7 @@ export function TwinCore3DViewport({
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: 'showSpores' as const, label: 'Spore Canopies' },
+                { key: 'showLabels' as const, label: '3D Labels' },
                 { key: 'showTelemetry' as const, label: 'felix.null Telemetry' },
                 { key: 'showWeavers' as const, label: 'Shear-Weavers' },
               ].map((toggle) => {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
+  create3DLabelSprite,
   createContactShadowTexture,
   createMineralBumpTexture,
   createOceanWaveBumpTexture,
@@ -84,6 +85,7 @@ export interface Paramecia3DOptions {
   showCurrents: boolean;
   showTelemetry: boolean;
   showGates: boolean;
+  showLabels: boolean;
   autoOrbit: boolean;
 }
 
@@ -841,8 +843,22 @@ export function initParamecia3DScene(
   gatesGroup.add(wellGroup);
   scene.add(gatesGroup);
 
-  // Dedicated Layer-1 Raycast Proxy Spheres for Clicking Landmarks
+  // Dedicated Layer-1 Raycast Proxy Spheres + Floating 3D Landmark Labels
   const proxyMeshes: THREE.Mesh[] = [];
+  const labelTextures: THREE.CanvasTexture[] = [];
+  const labelsGroup = new THREE.Group();
+  labelsGroup.visible = options.showLabels;
+  scene.add(labelsGroup);
+
+  const labelAccents: Record<string, string> = {
+    'triquel-island': '#145244',
+    'triquel-rootspire': '#7c3aed',
+    'triquel-emberstates': '#e04098',
+    'triquel-hells-branch': '#c026d3',
+    'whisperwoods-island': '#16a34a',
+    'paramecia-sg10': '#00a8c6',
+  };
+
   const proxyGeo = new THREE.SphereGeometry(2.6, 10, 10);
   const proxyMat = new THREE.MeshBasicMaterial({ visible: false });
   for (const lm of PARAMECIA_3D_LANDMARKS) {
@@ -853,6 +869,27 @@ export function initParamecia3DScene(
     p.layers.set(1);
     scene.add(p);
     proxyMeshes.push(p);
+
+    const accent = labelAccents[lm.atlasNodeId] ?? '#d4af37';
+    const { sprite, texture } = create3DLabelSprite(
+      lm.shortLabel,
+      lm.gateId,
+      accent,
+      lm.atlasNodeId === 'triquel-island' || lm.atlasNodeId === 'whisperwoods-island' ? 5.2 : 4.2,
+      'archival'
+    );
+    const yLift =
+      lm.atlasNodeId === 'triquel-island'
+        ? 5.6
+        : lm.atlasNodeId === 'triquel-rootspire'
+        ? 4.4
+        : lm.atlasNodeId === 'whisperwoods-island'
+        ? 3.8
+        : 2.8;
+    sprite.position.set(lm.position[0], lm.position[1] + yLift, lm.position[2]);
+    sprite.renderOrder = 20;
+    labelsGroup.add(sprite);
+    labelTextures.push(texture);
   }
 
   if (!isSoftwareGl) {
@@ -1038,6 +1075,7 @@ export function initParamecia3DScene(
       currentsGroup.visible = options.showCurrents;
       telemetryGroup.visible = options.showTelemetry;
       gatesGroup.visible = options.showGates;
+      labelsGroup.visible = options.showLabels;
     },
     capturePng: () => {
       if (disposed) return null;
@@ -1065,6 +1103,7 @@ export function initParamecia3DScene(
         }
       });
 
+      for (const tex of labelTextures) tex.dispose();
       mineralBump.dispose();
       oceanBump.dispose();
       contactShadowTex.dispose();

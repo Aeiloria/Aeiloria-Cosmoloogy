@@ -15,6 +15,7 @@ import {
 } from '@vis.gl/react-google-maps';
 import {
   Compass,
+  Download,
   ExternalLink,
   LocateFixed,
   MapPin,
@@ -62,6 +63,30 @@ const MAP_TYPES: Array<{ id: MapTypeOption; label: string }> = [
   { id: 'satellite', label: 'Satellite' },
 ];
 
+const EARTH_RELAY_STORAGE_KEY = 'aeiloria_earth_relay_pins_v1';
+
+function loadSavedPins(): EarthRelayPin[] {
+  try {
+    const raw = window.localStorage.getItem(EARTH_RELAY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is EarthRelayPin =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        typeof item.title === 'string' &&
+        typeof item.linkedPlanetId === 'string' &&
+        item.position &&
+        typeof item.position.lat === 'number' &&
+        typeof item.position.lng === 'number'
+    );
+  } catch {
+    return [];
+  }
+}
+
 function isQuotaRejection(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (
@@ -93,8 +118,16 @@ function EarthRelayInner({
   const [searchInput, setSearchInput] = useState('');
   const [searchBusy, setSearchBusy] = useState(false);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
-  const [pins, setPins] = useState<EarthRelayPin[]>([]);
+  const [pins, setPins] = useState<EarthRelayPin[]>(() => loadSavedPins());
   const [activePinId, setActivePinId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(EARTH_RELAY_STORAGE_KEY, JSON.stringify(pins));
+    } catch {
+      // Ignore storage quota or private-mode errors
+    }
+  }, [pins]);
 
   const { suggestions, isLoading, errorMessage, resetSession } =
     useAutocompleteSuggestions(searchInput);
@@ -254,6 +287,31 @@ function EarthRelayInner({
     },
     [activePinId]
   );
+
+  const handleClearPins = useCallback(() => {
+    setPins([]);
+    setActivePinId(null);
+  }, []);
+
+  const handleExportPinsJson = useCallback(() => {
+    if (pins.length === 0) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      relayLayer: 'felix.null · Earth ↔ Aeiloria Relay',
+      pins,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'aeiloria-earth-relay-pins.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [pins]);
 
   const handleRebindActivePin = useCallback(
     (nextPlanetId: string) => {
@@ -467,9 +525,34 @@ function EarthRelayInner({
                 Earth Relay Anchor Pins
               </h1>
             </div>
-            <span className="text-xs font-mono font-semibold text-[#526e65] tabular-nums">
-              {pins.length} pinned
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-xs font-mono font-semibold text-[#526e65] tabular-nums">
+                {pins.length} pinned
+              </span>
+              {pins.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleExportPinsJson}
+                    title="Export pinned Earth Relay beacons as JSON"
+                    aria-label="Export Earth Relay pins as JSON"
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium rounded border border-[#dce5e1] bg-[#F8F9FA] text-[#144338] hover:border-[#145244] transition-colors cursor-pointer"
+                  >
+                    <Download className="w-3 h-3 text-[#7c6318]" />
+                    <span>JSON</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearPins}
+                    title="Clear all saved Earth Relay pins"
+                    aria-label="Clear all Earth Relay pins"
+                    className="px-2 py-1 text-[11px] font-medium rounded border border-[#dce5e1] bg-[#F8F9FA] text-[#526e65] hover:border-[#145244] hover:text-[#144338] transition-colors cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           {pins.length === 0 ? (

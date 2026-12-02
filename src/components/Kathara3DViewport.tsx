@@ -47,6 +47,7 @@ export function Kathara3DViewport({
     showPlanets: true,
     showTelemetry: true,
     showPartiki: true,
+    showLabels: true,
     autoOrbit: false,
   });
 
@@ -92,7 +93,11 @@ export function Kathara3DViewport({
   // Keyboard shortcut H toggles bottom control dock
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === 'h' || e.key === 'H') {
@@ -149,9 +154,9 @@ export function Kathara3DViewport({
       )}
 
       {/* Top-Left 13-Planet Inspector Card (Solid/RGBA — Zero backdrop-blur over WebGL) */}
-      <div className="pointer-events-none absolute top-5 left-5 z-10 w-[348px] max-w-[calc(100vw-2.5rem)]">
+      <div className="pointer-events-none absolute top-4 left-4 z-10 w-[340px] max-w-[calc(100vw-2rem)]">
         {showCard && activePlanet ? (
-          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md">
+          <div className="pointer-events-auto max-h-[calc(100vh-248px)] overflow-y-auto rounded-md">
             <PlanetInspectorCard
               selectedPlanetId={activePlanet.id}
               onSelectPlanet={(id) => handleFocusPlanet(id)}
@@ -240,13 +245,18 @@ export function Kathara3DViewport({
                   type="button"
                   onClick={() => handleFocusPlanet(planet.id)}
                   title={`${planet.id} · ${planet.name} (${planet.gate})`}
-                  className={`px-2 py-1.5 text-xs font-mono tabular-nums font-medium rounded border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2 py-1.5 text-xs font-mono tabular-nums font-medium rounded border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
                       ? 'bg-[#145244] text-[#F8F9FA] border-[#145244]'
                       : 'bg-[#FFFFFF] text-[#244038] border-[#c4d5ce] hover:border-[#145244]'
                   }`}
                 >
-                  {planet.id}
+                  <span
+                    aria-hidden="true"
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: planet.accentColor }}
+                  />
+                  <span>{planet.id}</span>
                 </button>
               );
             })}
@@ -257,6 +267,7 @@ export function Kathara3DViewport({
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: 'showPlanets' as const, label: '13 Planets' },
+                { key: 'showLabels' as const, label: '3D Labels' },
                 { key: 'showTelemetry' as const, label: 'felix.null Telemetry' },
                 { key: 'showPartiki' as const, label: 'Partiki Field' },
               ].map((toggle) => {

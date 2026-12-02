@@ -49,6 +49,7 @@ export function Paramecia3DViewport({
     showCurrents: true,
     showTelemetry: true,
     showGates: true,
+    showLabels: true,
     autoOrbit: false,
   });
 
@@ -95,7 +96,11 @@ export function Paramecia3DViewport({
   // Keyboard shortcut H toggles Cinema / Zen Mode bottom dock
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
         return;
       }
       if (e.key === 'h' || e.key === 'H') {
@@ -155,9 +160,9 @@ export function Paramecia3DViewport({
       )}
 
       {/* Top-Left Luminous Landmark Dossier Card (Solid/RGBA — No backdrop-blur over WebGL) */}
-      <div className="pointer-events-none absolute top-5 left-5 z-10 max-w-sm">
+      <div className="pointer-events-none absolute top-4 left-4 z-10 max-w-sm">
         {showCard && activeNode ? (
-          <div className="pointer-events-auto max-h-[calc(100vh-190px)] overflow-y-auto rounded-md border border-[#144338]/20 bg-[#F8F9FA]/95 px-4 py-3.5 text-[#144338] shadow-[0_10px_28px_rgba(20,67,56,0.14)]">
+          <div className="pointer-events-auto max-h-[calc(100vh-248px)] overflow-y-auto rounded-md border border-[#144338]/20 bg-[#F8F9FA]/95 px-4 py-3.5 text-[#144338] shadow-[0_10px_28px_rgba(20,67,56,0.14)]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[#8a6c16]">
@@ -327,6 +332,7 @@ export function Paramecia3DViewport({
             <div className="flex flex-wrap items-center gap-1.5">
               {[
                 { key: 'showCurrents' as const, label: 'Currents' },
+                { key: 'showLabels' as const, label: '3D Labels' },
                 { key: 'showTelemetry' as const, label: 'felix.null Telemetry' },
                 { key: 'showGates' as const, label: 'Star Gates' },
               ].map((toggle) => {

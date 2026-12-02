@@ -216,3 +216,83 @@ export function detectSoftwareWebGL(): boolean {
     return true;
   }
 }
+
+/**
+ * Shared procedural 3D callout label sprite generator (zero external assets, zero black).
+ * - 'celestial': deep sapphire-teal badge for Galaxy 3D & Twin-Core 3D
+ * - 'archival': warm ivory-paper badge for luminous daytime scenes (Paramecia 3D & Kathara 3D)
+ */
+export function create3DLabelSprite(
+  title: string,
+  subtitle: string | null,
+  accentHex: string,
+  scaleWidth: number,
+  theme: 'celestial' | 'archival' = 'celestial'
+): { sprite: THREE.Sprite; texture: THREE.CanvasTexture } {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = subtitle ? 128 : 96;
+  const ctx = canvas.getContext('2d')!;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const r = 18;
+
+  ctx.fillStyle =
+    theme === 'archival' ? 'rgba(248, 249, 250, 0.94)' : 'rgba(18, 52, 74, 0.88)';
+  ctx.beginPath();
+  ctx.moveTo(r, 4);
+  ctx.lineTo(w - r, 4);
+  ctx.quadraticCurveTo(w - 4, 4, w - 4, r);
+  ctx.lineTo(w - 4, h - r);
+  ctx.quadraticCurveTo(w - 4, h - 4, w - r, h - 4);
+  ctx.lineTo(r, h - 4);
+  ctx.quadraticCurveTo(4, h - 4, 4, h - r);
+  ctx.lineTo(4, r);
+  ctx.quadraticCurveTo(4, 4, r, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.fillStyle = accentHex;
+  ctx.beginPath();
+  ctx.arc(34, h / 2, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const titleColor = theme === 'archival' ? '#144338' : '#F8F9FA';
+  const subColor = theme === 'archival' ? '#7c6318' : '#d4af37';
+
+  if (subtitle) {
+    ctx.fillStyle = titleColor;
+    ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillText(title, 60, h * 0.36, w - 78);
+    ctx.fillStyle = subColor;
+    ctx.font = '600 24px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(subtitle, 60, h * 0.72, w - 78);
+  } else {
+    ctx.fillStyle = titleColor;
+    ctx.font = '700 34px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.fillText(title, 60, h * 0.52, w - 78);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+
+  const mat = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+    fog: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  const aspect = h / w;
+  sprite.scale.set(scaleWidth, scaleWidth * aspect, 1);
+  return { sprite, texture };
+}

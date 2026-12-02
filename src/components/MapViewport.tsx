@@ -46,8 +46,50 @@ export function MapViewport({
     handleReset();
   }, [plateLabel, handleReset]);
 
-  const handleZoomIn = () => setScale((s) => Math.min(2.6, Number((s * 1.2).toFixed(2))));
-  const handleZoomOut = () => setScale((s) => Math.max(0.7, Number((s / 1.2).toFixed(2))));
+  const handleZoomIn = useCallback(
+    () => setScale((s) => Math.min(2.6, Number((s * 1.2).toFixed(2)))),
+    []
+  );
+  const handleZoomOut = useCallback(
+    () => setScale((s) => Math.max(0.7, Number((s / 1.2).toFixed(2)))),
+    []
+  );
+
+  // Keyboard zoom shortcuts (+, -, 0) for fast 2D cartographic plate inspection
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        handleZoomIn();
+      } else if (e.key === '-') {
+        e.preventDefault();
+        handleZoomOut();
+      } else if (e.key === '0') {
+        e.preventDefault();
+        handleReset();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleZoomIn, handleZoomOut, handleReset]);
+
+  const handleDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | SVGElement;
+    if (target.closest('[data-node-interactive="true"]') || target.closest('button')) {
+      return;
+    }
+    setScale((s) => (s >= 2.2 ? 1 : Math.min(2.6, Number((s * 1.35).toFixed(2)))));
+  };
 
   // Attach native non-passive wheel listener so preventDefault reliably blocks page scroll
   useEffect(() => {
@@ -188,6 +230,7 @@ export function MapViewport({
       {/* Interactive Pan/Zoom Cartographic Stage */}
       <div
         ref={containerRef}
+        onDoubleClick={handleDoubleClick}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -214,7 +257,7 @@ export function MapViewport({
           <span aria-hidden="true">/</span>
           <span>Y {String(coords.y).padStart(4, '0')}</span>
           <span aria-hidden="true">·</span>
-          <span className="font-sans text-[#526e65]">Drag to pan · Scroll to zoom · Click nodes to inspect</span>
+          <span className="font-sans text-[#526e65]">Drag to pan · Scroll / Dbl-click / +/- to zoom · 0 to reset</span>
         </div>
       </div>
     </div>
