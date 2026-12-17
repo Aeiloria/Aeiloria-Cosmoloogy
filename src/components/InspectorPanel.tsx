@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Compass, KeyRound, ShieldCheck, Layers } from 'lucide-react';
+import { ArrowRight, Compass, FileText, KeyRound, Layers, ShieldCheck, Terminal } from 'lucide-react';
 import { AtlasNode, PlateId } from '../data/atlasData';
 import { getCosmosPlanetByGateOrNode } from '../data/aeiloriaCosmos';
 import { AIDashboard } from './AIDashboard';
+import { AsciiGenerator } from './AsciiGenerator';
 import { PlanetInspectorCard } from './PlanetInspectorCard';
+
+type InspectorMode = 'dossier' | 'ascii';
 
 interface InspectorPanelProps {
   node: AtlasNode;
@@ -18,6 +21,7 @@ export function InspectorPanel({
   onSelectNode,
   onJumpPlate,
 }: InspectorPanelProps) {
+  const [inspectorMode, setInspectorMode] = useState<InspectorMode>('dossier');
   const [selectedPlanetId, setSelectedPlanetId] = useState<string>(
     () => getCosmosPlanetByGateOrNode(node.id, node.gateId).id
   );
@@ -50,11 +54,65 @@ export function InspectorPanel({
           {node.name}
         </h2>
         <p className="text-sm text-[#3d5950] mt-1 leading-snug">{node.subtitle}</p>
+
+        {/* Inspector Mode Switcher (Field Dossier vs. Experimental ASCII Map) */}
+        <div
+          role="tablist"
+          aria-label="Inspector view mode"
+          className="mt-4 grid grid-cols-2 gap-1 rounded border border-[#dce5e1] bg-[#F8F9FA] p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inspectorMode === 'dossier'}
+            onClick={() => setInspectorMode('dossier')}
+            className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+              inspectorMode === 'dossier'
+                ? 'bg-[#145244] text-[#F8F9FA]'
+                : 'text-[#3d5950] hover:text-[#144338]'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Field Dossier</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={inspectorMode === 'ascii'}
+            onClick={() => setInspectorMode('ascii')}
+            className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+              inspectorMode === 'ascii'
+                ? 'bg-[#145244] text-[#F8F9FA]'
+                : 'text-[#3d5950] hover:text-[#144338]'
+            }`}
+          >
+            <Terminal className="w-3.5 h-3.5" />
+            <span>ASCII Map</span>
+            <span
+              className={`font-mono text-[9px] uppercase tracking-wider px-1 py-0.5 rounded ${
+                inspectorMode === 'ascii'
+                  ? 'bg-[#d4af37]/25 text-[#f7df9c]'
+                  : 'bg-[#e7eeeb] text-[#8a6d1c]'
+              }`}
+            >
+              Exp
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* Field Dossier Body */}
+      {/* Inspector Body */}
       <div className="px-6 py-5 space-y-6 flex-1">
-        <p className="text-sm leading-relaxed text-[#2c4a41]">{node.description}</p>
+        {inspectorMode === 'ascii' ? (
+          <AsciiGenerator
+            regionName={node.name}
+            initialDescription={`${node.subtitle}. ${node.description}`}
+            gateId={node.gateId}
+            harmonicBand={node.harmonicBand}
+          />
+        ) : (
+          <>
+            <p className="text-sm leading-relaxed text-[#2c4a41]">{node.description}</p>
 
         {/* Accession / Harmonic Definition List */}
         <dl className="divide-y divide-[#ebf1ee] border-y border-[#e7eeeb]">
@@ -135,6 +193,8 @@ export function InspectorPanel({
               <ArrowRight className="w-4 h-4 text-[#d4af37]" />
             </button>
           </div>
+        )}
+          </>
         )}
       </div>
 

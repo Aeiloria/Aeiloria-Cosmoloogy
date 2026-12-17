@@ -8,6 +8,7 @@ import {
   createSoftGlowTexture,
   detectSoftwareWebGL,
 } from './proceduralTextures';
+import { GLSL_PERLIN_TURBULENCE } from './perlinStardustShader';
 
 export interface TwinCore3DLandmark {
   id: string;
@@ -126,7 +127,6 @@ export function initTwinCore3DScene(
     antialias: !isSoftware,
     alpha: false,
     powerPreference: 'high-performance',
-    preserveDrawingBuffer: true,
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftware ? 1 : 2));
   renderer.setSize(container.clientWidth || 960, container.clientHeight || 600);
@@ -165,7 +165,7 @@ export function initTwinCore3DScene(
   camera.position.copy(DEFAULT_CAMERA_POS);
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
+  controls.enableDamping = !isSoftware;
   controls.dampingFactor = 0.06;
   controls.minDistance = 8;
   controls.maxDistance = 72;
@@ -275,15 +275,17 @@ export function initTwinCore3DScene(
     bumpScale: 0.11,
   });
 
-  // 6. Ambient Andromeda Bulge Starfield
-  const starCount = isSoftware ? 700 : 1800;
+  // 6. Ambient Andromeda Bulge Stardust Field (Low-Noise 3D Perlin Curl Turbulence)
+  const starCount = 680;
   const starPos = new Float32Array(starCount * 3);
   const starCols = new Float32Array(starCount * 3);
+  const starSizes = new Float32Array(starCount);
+  const starPhases = new Float32Array(starCount);
   const starPalette = [
-    new THREE.Color(0xf8f9fa),
-    new THREE.Color(0xffe6a8),
-    new THREE.Color(0x7ae8f5),
-    new THREE.Color(0xf48cc2),
+    new THREE.Color(0xeaf8f6),
+    new THREE.Color(0xf7df9c),
+    new THREE.Color(0x6ee7d8),
+    new THREE.Color(0x5eead4),
     new THREE.Color(0xc4b5fd),
   ];
   let seed = 40921;
@@ -292,31 +294,83 @@ export function initTwinCore3DScene(
     return (seed - 1) / 2147483646;
   };
   for (let i = 0; i < starCount; i++) {
-    const r = 42 + rand() * 88;
+    const r = 34 + rand() * 82;
     const theta = rand() * Math.PI * 2;
     const phi = Math.acos(2 * rand() - 1);
     starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    starPos[i * 3 + 1] = r * Math.cos(phi) * 0.68 + 6;
+    starPos[i * 3 + 1] = r * Math.cos(phi) * 0.65 + 6;
     starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
     const col = starPalette[i % starPalette.length];
     starCols[i * 3] = col.r;
     starCols[i * 3 + 1] = col.g;
     starCols[i * 3 + 2] = col.b;
+    starSizes[i] = 0.72 + Math.pow(rand(), 2.2) * 1.15;
+    starPhases[i] = rand() * Math.PI * 2;
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
   starGeo.setAttribute('color', new THREE.BufferAttribute(starCols, 3));
-  const starMat = new THREE.PointsMaterial({
-    size: 0.65,
-    map: glowTex,
-    vertexColors: true,
+  starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSizes, 1));
+  starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhases, 1));
+
+  const starMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uPixelRatio: { value: renderer.getPixelRatio() },
+      uNoiseScale: { value: 0.042 },
+      uTurbulenceAmp: { value: 0.75 },
+      uFlowSpeed: { value: 0.048 },
+      uOpacity: { value: 0.4 },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      varying vec3 vColor;
+      varying float vShimmer;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      uniform float uNoiseScale;
+      uniform float uTurbulenceAmp;
+      uniform float uFlowSpeed;
+
+      ${GLSL_PERLIN_TURBULENCE}
+
+      void main() {
+        vColor = color;
+        vec3 curl = perlinCurlField(position, uTime, uNoiseScale, uFlowSpeed);
+        vec3 flowPos = position + curl * uTurbulenceAmp;
+        float wave = 0.5 + 0.5 * perlinPotential(position * (uNoiseScale * 0.85) + vec3(uTime * uFlowSpeed * 0.6, 0.0, -uTime * uFlowSpeed * 0.4));
+        vShimmer = (0.78 + 0.22 * wave) * (0.94 + 0.06 * sin(uTime * 0.55 + aPhase));
+        vec4 mvPosition = modelViewMatrix * vec4(flowPos, 1.0);
+        gl_PointSize = aSize * uPixelRatio * (170.0 / max(14.0, -mvPosition.z));
+        gl_PointSize = clamp(gl_PointSize, 1.15, 11.2);
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vShimmer;
+      uniform float uOpacity;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float dist = length(uv);
+        if (dist > 0.5) discard;
+
+        float radial = smoothstep(0.5, 0.04, dist);
+        float halo = pow(radial, 2.55) * 0.84 + pow(radial, 1.5) * 0.16;
+        vec3 col = mix(vColor, vec3(1.0, 0.99, 0.95), pow(radial, 4.0) * 0.3);
+        gl_FragColor = vec4(col, halo * vShimmer * uOpacity);
+      }
+    `,
     transparent: true,
-    opacity: 0.88,
     depthWrite: false,
     fog: false,
     blending: THREE.AdditiveBlending,
+    vertexColors: true,
   });
   const starField = new THREE.Points(starGeo, starMat);
+  starField.frustumCulled = false;
   scene.add(starField);
 
   // Subtle translucent harmonic barycenter grid plane below the loom
@@ -1016,6 +1070,9 @@ export function initTwinCore3DScene(
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (w > 0 && h > 0) {
+      const nextPixelRatio = Math.min(window.devicePixelRatio || 1, isSoftware ? 1 : 2);
+      renderer.setPixelRatio(nextPixelRatio);
+      starMat.uniforms.uPixelRatio.value = nextPixelRatio;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -1033,10 +1090,30 @@ export function initTwinCore3DScene(
   let elapsed = 0;
 
   const afterDraw = (fn: () => void) => {
-    if (isSoftware) {
-      timerId = window.setTimeout(fn, 60);
-    } else {
+    if (!isSoftware) {
       rafId = window.requestAnimationFrame(fn);
+      return;
+    }
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    if (typeof gl.fenceSync === 'function') {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+        if (state === gl.UNSIGNALED) {
+          timerId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          timerId = window.setTimeout(fn, 80);
+        }
+      };
+      timerId = window.setTimeout(poll, 5);
+    } else {
+      timerId = window.setTimeout(fn, 80);
     }
   };
 
@@ -1055,7 +1132,8 @@ export function initTwinCore3DScene(
     m31AccretionInner.rotation.z = elapsed * 0.85;
     consentHalo.rotation.y = elapsed * 0.35;
     sg8GoldGlyph.rotation.z = -elapsed * 0.4;
-    starField.rotation.y = elapsed * 0.01;
+    starField.rotation.y = elapsed * 0.008;
+    starMat.uniforms.uTime.value = elapsed;
 
     // Acoustic damper ring subtle resonance
     for (let i = 0; i < damperRings.length; i++) {
@@ -1128,7 +1206,7 @@ export function initTwinCore3DScene(
       }
     }
 
-    controls.autoRotate = opts.autoOrbit && !flyGoalPos;
+    controls.autoRotate = !isSoftware && opts.autoOrbit && !flyGoalPos;
     controls.autoRotateSpeed = 0.55;
     controls.update();
 

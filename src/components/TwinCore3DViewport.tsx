@@ -91,11 +91,17 @@ export function TwinCore3DViewport({
     controllerRef.current?.updateOptions(options);
   }, [options]);
 
-  // Focus target Twin-Core landmark when entering with a specific selectedNodeId
+  // Focus target Twin-Core landmark when entering with or switching to a specific selectedNodeId
+  const isInitialMountRef = useRef(true);
   useEffect(() => {
+    const isInitial = isInitialMountRef.current;
+    isInitialMountRef.current = false;
     const match = TWIN_CORE_3D_LANDMARKS.find((lm) => lm.atlasNodeId === selectedNodeId);
-    if (match && selectedNodeId !== 'tc-atrium') {
-      controllerRef.current?.focusLandmark(selectedNodeId);
+    if (!match) return;
+    if (isInitial && selectedNodeId === 'tc-atrium') return;
+    controllerRef.current?.focusLandmark(selectedNodeId);
+    if (!isInitial) {
+      setShowCard(true);
     }
   }, [selectedNodeId]);
 

@@ -39,6 +39,7 @@ interface ChatMessage {
 interface AtlasChatDrawerProps {
   isOpen: boolean;
   onToggle: () => void;
+  disableEscape?: boolean;
   activeContextLabel?: string;
 }
 
@@ -129,7 +130,7 @@ const STARTER_PROMPTS: StarterPrompt[] = [
 function getContextualStarterPrompt(activeContextLabel?: string): StarterPrompt | null {
   if (!activeContextLabel) return null;
   const label = activeContextLabel.toLowerCase();
-  if (label.includes('paramecia')) {
+  if (label.includes('paramecia') || label.includes('emberstates')) {
     return {
       label: 'Explain Point 0 archipelago & branches',
       prompt:
@@ -195,6 +196,7 @@ function getContextualStarterPrompt(activeContextLabel?: string): StarterPrompt 
 export function AtlasChatDrawer({
   isOpen,
   onToggle,
+  disableEscape = false,
   activeContextLabel,
 }: AtlasChatDrawerProps) {
   const [persona, setPersona] = useState<StewardPersona>('felix');
@@ -230,7 +232,7 @@ export function AtlasChatDrawer({
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || disableEscape) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -239,7 +241,7 @@ export function AtlasChatDrawer({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onToggle]);
+  }, [isOpen, disableEscape, onToggle]);
 
   const handleCopyMessage = async (id: string, text: string) => {
     try {

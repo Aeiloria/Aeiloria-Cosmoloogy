@@ -76,10 +76,6 @@ export function Paramecia3DViewport({
     controllerRef.current = ctrl;
     registerCaptureRef.current(() => ctrl.capturePng());
 
-    if (selectedNodeId && ATLAS_NODES[selectedNodeId]?.plate === 'paramecia') {
-      ctrl.focusLandmark(selectedNodeId);
-    }
-
     return () => {
       registerCaptureRef.current(null);
       ctrl.dispose();
@@ -88,6 +84,18 @@ export function Paramecia3DViewport({
     // Mount WebGL stage exactly once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const isInitialMountRef = useRef(true);
+  useEffect(() => {
+    const isInitial = isInitialMountRef.current;
+    isInitialMountRef.current = false;
+    if (selectedNodeId && ATLAS_NODES[selectedNodeId]?.plate === 'paramecia') {
+      controllerRef.current?.focusLandmark(selectedNodeId);
+      if (!isInitial) {
+        setShowCard(true);
+      }
+    }
+  }, [selectedNodeId]);
 
   useEffect(() => {
     controllerRef.current?.updateOptions(options);

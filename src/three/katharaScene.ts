@@ -9,6 +9,7 @@ import {
   createSoftGlowTexture,
   detectSoftwareWebGL,
 } from './proceduralTextures';
+import { createPerlinAtmosphericStardust } from './perlinStardustShader';
 
 export interface Kathara3DOptions {
   showPlanets: boolean;
@@ -62,7 +63,6 @@ export function initKathara3DScene(
     antialias: !isSoftware,
     alpha: false,
     powerPreference: 'high-performance',
-    preserveDrawingBuffer: true,
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSoftware ? 1 : 2));
   renderer.setSize(container.clientWidth || 960, container.clientHeight || 600);
@@ -101,7 +101,7 @@ export function initKathara3DScene(
   camera.position.copy(DEFAULT_CAMERA_POS);
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
+  controls.enableDamping = !isSoftware;
   controls.dampingFactor = 0.06;
   controls.minDistance = 8.5;
   controls.maxDistance = 60;
@@ -554,6 +554,31 @@ export function initKathara3DScene(
   partikiMesh.visible = opts.showPartiki;
   scene.add(partikiMesh);
 
+  // Serene Point Zero Ascending Stardust Veil (3D Perlin Curl Turbulence rising from Point 0 basin)
+  const { points: pointZeroVeil, material: pointZeroVeilMat } =
+    createPerlinAtmosphericStardust({
+      count: 180,
+      seed: 81937,
+      minRadius: 2.2,
+      maxRadius: 11.8,
+      minY: 1.3,
+      maxY: 26.2,
+      palette: ['#008fa8', '#c69926', '#16967a', '#7c3aed'],
+      noiseScale: 0.14,
+      turbulenceAmp: 0.48,
+      flowSpeed: 0.09,
+      swirlSpeed: 0.038,
+      verticalDrift: 0.32,
+      baseOpacity: 0.22,
+      pointScale: 134,
+      maxPointSize: 11.0,
+      blending: THREE.NormalBlending,
+      lightBackdrop: true,
+    });
+  pointZeroVeilMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+  pointZeroVeil.visible = opts.showPartiki;
+  scene.add(pointZeroVeil);
+
   // =========================================================================
   // RAYCASTING, CAMERA FLY-TO & RESIZE
   // =========================================================================
@@ -642,6 +667,9 @@ export function initKathara3DScene(
     const w = container.clientWidth;
     const h = container.clientHeight;
     if (w > 0 && h > 0) {
+      const nextPixelRatio = Math.min(window.devicePixelRatio || 1, isSoftware ? 1 : 2);
+      renderer.setPixelRatio(nextPixelRatio);
+      pointZeroVeilMat.uniforms.uPixelRatio.value = nextPixelRatio;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h, false);
@@ -659,10 +687,30 @@ export function initKathara3DScene(
   let elapsed = 0;
 
   const afterDraw = (fn: () => void) => {
-    if (isSoftware) {
-      timerId = window.setTimeout(fn, 60);
-    } else {
+    if (!isSoftware) {
       rafId = window.requestAnimationFrame(fn);
+      return;
+    }
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    if (typeof gl.fenceSync === 'function') {
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      gl.flush();
+      const poll = () => {
+        if (disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+        if (state === gl.UNSIGNALED) {
+          timerId = window.setTimeout(poll, 5);
+        } else {
+          if (sync) gl.deleteSync(sync);
+          timerId = window.setTimeout(fn, 80);
+        }
+      };
+      timerId = window.setTimeout(poll, 5);
+    } else {
+      timerId = window.setTimeout(fn, 80);
     }
   };
 
@@ -711,8 +759,10 @@ export function initKathara3DScene(
       pulseMesh.instanceMatrix.needsUpdate = true;
     }
 
-    // Floating Partiki crystal field
+    // Floating Partiki crystal field + Point Zero Perlin-turbulence stardust veil
     partikiMesh.visible = opts.showPartiki;
+    pointZeroVeil.visible = opts.showPartiki;
+    pointZeroVeilMat.uniforms.uTime.value = elapsed;
     if (opts.showPartiki) {
       for (let i = 0; i < partikiCount; i++) {
         const p = partikiStates[i];
@@ -741,7 +791,7 @@ export function initKathara3DScene(
       }
     }
 
-    controls.autoRotate = opts.autoOrbit && !flyGoalPos;
+    controls.autoRotate = !isSoftware && opts.autoOrbit && !flyGoalPos;
     controls.autoRotateSpeed = 0.5;
     controls.update();
 
@@ -757,6 +807,7 @@ export function initKathara3DScene(
       planetsGroup.visible = opts.showPlanets;
       pulseMesh.visible = opts.showTelemetry;
       partikiMesh.visible = opts.showPartiki;
+      pointZeroVeil.visible = opts.showPartiki;
       for (const s of labelSprites) {
         s.visible = opts.showLabels && opts.showPlanets;
       }

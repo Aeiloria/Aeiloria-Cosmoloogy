@@ -2,13 +2,52 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+import type { GoogleGenAI } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
+function readCliArg(flag: string): string | undefined {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === flag && args[i + 1] && !args[i + 1].startsWith('-')) {
+      return args[i + 1];
+    }
+    if (arg.startsWith(`${flag}=`)) {
+      return arg.slice(flag.length + 1);
+    }
+  }
+  return undefined;
+}
+
 const IS_PROD = process.env.NODE_ENV === 'production';
+
+function resolvePort(): number {
+  const cliPort = Number(readCliArg('--port'));
+  if (Number.isInteger(cliPort) && cliPort > 0 && cliPort <= 65535) {
+    return cliPort;
+  }
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  // Avoid colliding with the container's reverse-proxy port in dev mode
+  if (
+    Number.isInteger(envPort) &&
+    envPort > 0 &&
+    envPort <= 65535 &&
+    (IS_PROD || !nginxPort || envPort !== nginxPort)
+  ) {
+    return envPort;
+  }
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT);
+  if (Number.isInteger(defaultAppPort) && defaultAppPort > 0 && defaultAppPort <= 65535) {
+    return defaultAppPort;
+  }
+  return 3000;
+}
+
+const PORT = resolvePort();
+const HOST = readCliArg('--host') || '0.0.0.0';
 
 type ChatMode = 'general' | 'search' | 'maps' | 'fast';
 type StewardPersona = 'felix' | 'verya' | 'orion';
@@ -45,14 +84,15 @@ const PERSONA_INSTRUCTIONS: Record<StewardPersona, string> = {
     'You are Orion Vale, Celestial Cartographer & Star-Line Steward of Planet P03 (Solis-Vael) in Aeiloria Atlas. You bridge real-world Earth geography (Earth Relay anchors, sanctuaries, botanical gardens, observatories, and landmarks) with Aeiloria’s 13-planet Star Gate network and Andromeda M31*. When answering Earth geography or place queries using Google Maps grounding, provide accurate, practical place details and highlight nearby ecological or cartographic features.',
 };
 
-function getGeminiClient(): GoogleGenAI {
+async function getGeminiClient(): Promise<GoogleGenAI> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error(
       'GEMINI_API_KEY is not configured. Please check Settings > Secrets in AI Studio.'
     );
   }
-  return new GoogleGenAI({
+  const { GoogleGenAI: GenAIClient } = await import('@google/genai');
+  return new GenAIClient({
     apiKey,
     httpOptions: {
       headers: {
@@ -203,7 +243,7 @@ async function startServer() {
           : 'felix';
 
       const history = sanitizeHistory(body.history);
-      const ai = getGeminiClient();
+      const ai = await getGeminiClient();
 
       const model =
         mode === 'fast' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
@@ -292,6 +332,8 @@ async function startServer() {
     }
   });
 
+  let viteServer: import('vite').ViteDevServer | null = null;
+
   if (IS_PROD) {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
@@ -299,17 +341,62 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'index.html'));
     });
   } else {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
+    const disableHmr = process.env.DISABLE_HMR === 'true';
+    const viteReady = import('vite').then(({ createServer: createViteServer }) =>
+      createViteServer({
+        server: {
+          middlewareMode: true,
+          hmr: disableHmr ? false : undefined,
+          ws: disableHmr ? false : undefined,
+          watch: disableHmr ? null : {},
+        },
+        appType: 'spa',
+      })
+    );
+
+    viteReady
+      .then((vite) => {
+        viteServer = vite;
+      })
+      .catch((err) => {
+        console.error('Failed to initialize Vite dev middleware:', err);
+        process.exit(1);
+      });
+
+    app.use((req, res, next) => {
+      if (viteServer) {
+        viteServer.middlewares(req, res, next);
+        return;
+      }
+      viteReady
+        .then((vite) => vite.middlewares(req, res, next))
+        .catch(next);
     });
-    app.use(vite.middlewares);
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Aeiloria Atlas server running on http://0.0.0.0:${PORT}`);
+  const httpServer = app.listen(PORT, HOST, () => {
+    console.log(`Aeiloria Atlas server running on http://${HOST}:${PORT}`);
   });
+
+  httpServer.on('error', (err) => {
+    console.error(`Failed to bind Aeiloria Atlas server on ${HOST}:${PORT}:`, err);
+    process.exit(1);
+  });
+
+  const shutdown = () => {
+    httpServer.close(() => {
+      if (viteServer) {
+        viteServer.close().finally(() => process.exit(0));
+      } else {
+        process.exit(0);
+      }
+    });
+    // Force exit if connections stay open
+    setTimeout(() => process.exit(0), 1500).unref();
+  };
+
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
 }
 
 startServer().catch((err) => {

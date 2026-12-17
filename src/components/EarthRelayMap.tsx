@@ -65,23 +65,57 @@ const MAP_TYPES: Array<{ id: MapTypeOption; label: string }> = [
 
 const EARTH_RELAY_STORAGE_KEY = 'aeiloria_earth_relay_pins_v1';
 
+function isSafeHttpUrl(raw: unknown): raw is string {
+  if (typeof raw !== 'string' || !raw.trim()) return false;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function loadSavedPins(): EarthRelayPin[] {
   try {
     const raw = window.localStorage.getItem(EARTH_RELAY_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (item): item is EarthRelayPin =>
-        item &&
-        typeof item === 'object' &&
-        typeof item.id === 'string' &&
-        typeof item.title === 'string' &&
-        typeof item.linkedPlanetId === 'string' &&
-        item.position &&
-        typeof item.position.lat === 'number' &&
-        typeof item.position.lng === 'number'
-    );
+    const validPins: EarthRelayPin[] = [];
+    for (const item of parsed) {
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        typeof item.id !== 'string' ||
+        typeof item.title !== 'string' ||
+        typeof item.linkedPlanetId !== 'string' ||
+        !item.position ||
+        typeof item.position.lat !== 'number' ||
+        typeof item.position.lng !== 'number' ||
+        !Number.isFinite(item.position.lat) ||
+        !Number.isFinite(item.position.lng) ||
+        item.position.lat < -90 ||
+        item.position.lat > 90 ||
+        item.position.lng < -180 ||
+        item.position.lng > 180
+      ) {
+        continue;
+      }
+      const source: EarthRelayPin['source'] =
+        item.source === 'places' || item.source === 'geolocation' || item.source === 'map-click'
+          ? item.source
+          : 'map-click';
+      validPins.push({
+        id: item.id,
+        title: item.title,
+        address: typeof item.address === 'string' ? item.address : undefined,
+        googleMapsURI: isSafeHttpUrl(item.googleMapsURI) ? item.googleMapsURI : undefined,
+        position: { lat: item.position.lat, lng: item.position.lng },
+        linkedPlanetId: item.linkedPlanetId,
+        source,
+      });
+    }
+    return validPins;
   } catch {
     return [];
   }
@@ -187,7 +221,9 @@ function EarthRelayInner({
             suggestion.placePrediction.text.text ||
             'Earth Relay Point',
           address: place.formattedAddress || undefined,
-          googleMapsURI: place.googleMapsURI || undefined,
+          googleMapsURI: isSafeHttpUrl(place.googleMapsURI)
+            ? place.googleMapsURI
+            : undefined,
           position,
           linkedPlanetId: selectedPlanetId,
           source: 'places',
@@ -473,7 +509,7 @@ function EarthRelayInner({
                   <div className="text-[11px] font-medium text-[#7c6318] mt-1">
                     Linked Planet: {activePlanet.id} · {activePlanet.name} ({activePlanet.starGateAnchor})
                   </div>
-                  {activePin.googleMapsURI && (
+                  {isSafeHttpUrl(activePin.googleMapsURI) && (
                     <a
                       href={activePin.googleMapsURI}
                       target="_blank"

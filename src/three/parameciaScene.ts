@@ -8,6 +8,7 @@ import {
   createOceanWaveBumpTexture,
   detectSoftwareWebGL,
 } from './proceduralTextures';
+import { createPerlinAtmosphericStardust } from './perlinStardustShader';
 
 export interface Paramecia3DLandmark {
   id: string;
@@ -843,6 +844,30 @@ export function initParamecia3DScene(
   gatesGroup.add(wellGroup);
   scene.add(gatesGroup);
 
+  // Serene Point Zero Atmospheric Stardust & Photonic Sea-Mist (3D Perlin Curl Turbulence)
+  const { points: pointZeroStardust, material: pointZeroStardustMat } =
+    createPerlinAtmosphericStardust({
+      count: 200,
+      seed: 61423,
+      minRadius: 2.4,
+      maxRadius: 26.0,
+      minY: 0.7,
+      maxY: 11.5,
+      palette: ['#0e8c87', '#c99b2a', '#2ea89c', '#6d4cd6', '#16a34a'],
+      noiseScale: 0.13,
+      turbulenceAmp: 0.56,
+      flowSpeed: 0.085,
+      swirlSpeed: 0.026,
+      verticalDrift: 0.14,
+      baseOpacity: 0.22,
+      pointScale: 132,
+      maxPointSize: 11.0,
+      blending: THREE.NormalBlending,
+      lightBackdrop: true,
+    });
+  pointZeroStardustMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
+  scene.add(pointZeroStardust);
+
   // Dedicated Layer-1 Raycast Proxy Spheres + Floating 3D Landmark Labels
   const proxyMeshes: THREE.Mesh[] = [];
   const labelTextures: THREE.CanvasTexture[] = [];
@@ -975,6 +1000,9 @@ export function initParamecia3DScene(
   const resizeObserver = new ResizeObserver(() => {
     const w = Math.max(1, mountEl.clientWidth);
     const h = Math.max(1, mountEl.clientHeight);
+    const nextPixelRatio = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(nextPixelRatio);
+    pointZeroStardustMat.uniforms.uPixelRatio.value = nextPixelRatio;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
@@ -1016,7 +1044,8 @@ export function initParamecia3DScene(
     lastTime = now;
     elapsed += delta;
 
-    // Gentle living animations & live felix.null telemetry pulse stream across Paramecia sea
+    // Gentle living animations, Perlin stardust flow & live felix.null telemetry across Paramecia sea
+    pointZeroStardustMat.uniforms.uTime.value = elapsed;
     oceanBump.offset.x += delta * 0.025;
     oceanBump.offset.y += delta * 0.015;
     rootspireCrown.rotation.z += delta * 0.55;

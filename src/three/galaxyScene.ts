@@ -87,7 +87,7 @@ function createGalaxyStarField(): {
   points: THREE.Points;
   material: THREE.ShaderMaterial;
 } {
-  const count = 26000;
+  const count = 18500;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
@@ -239,8 +239,8 @@ function createGalaxyStarField(): {
         float crossGlint = (ax + ay) * 0.24 * vSparkle;
 
         float intensity = clamp(baseGlow + crossGlint, 0.0, 1.0);
-        float alpha = intensity * vTwinkle * 0.72;
-        vec3 col = mix(vColor, vec3(1.0, 0.985, 0.94), pow(core, 4.2) * 0.45 + crossGlint * 0.3);
+        float alpha = intensity * vTwinkle * 0.56;
+        vec3 col = mix(vColor, vec3(1.0, 0.985, 0.94), pow(core, 4.2) * 0.4 + crossGlint * 0.25);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -260,7 +260,7 @@ function createNebulaClouds(wispTex: THREE.CanvasTexture): {
   points: THREE.Points;
   material: THREE.ShaderMaterial;
 } {
-  const count = 850;
+  const count = 560;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
@@ -284,7 +284,7 @@ function createNebulaClouds(wispTex: THREE.CanvasTexture): {
   };
 
   for (let i = 0; i < count; i++) {
-    const isInnerCradle = i < 70;
+    const isInnerCradle = i < 44;
     if (isInnerCradle) {
       // Whisper-soft golden-cyan haze softly framing Point 0 outside its sanctuary ring
       const r = 6.8 + rand() * 4.4;
@@ -356,7 +356,7 @@ function createNebulaClouds(wispTex: THREE.CanvasTexture): {
         vec3 flowPos = position + curl * uTurbulenceAmp;
         float flowWave = 0.5 + 0.5 * perlinPotential(position * (uNoiseScale * 1.1) + vec3(uTime * uFlowSpeed, 0.0, -uTime * uFlowSpeed * 0.6));
         vAngle = aAngle + uTime * 0.018 * (mod(aPhase, 2.0) - 1.0) + curl.y * 0.22;
-        vAlpha = 0.068 + 0.022 * flowWave;
+        vAlpha = 0.048 + 0.016 * flowWave;
         vec4 mvPosition = modelViewMatrix * vec4(flowPos, 1.0);
         gl_PointSize = aSize * uPixelRatio * (215.0 / max(16.0, -mvPosition.z));
         gl_PointSize = clamp(gl_PointSize, 6.0, 104.0);
@@ -393,7 +393,7 @@ function createNebulaClouds(wispTex: THREE.CanvasTexture): {
 }
 
 /**
- * Serene Point 0 Perlin-Turbulence Stardust Veil (960 laminar motes)
+ * Serene Point 0 Perlin-Turbulence Stardust Veil (540 laminar motes)
  * Uses a low-noise divergence-free 3D Perlin curl field so antique-gold & photonic-aqua dust
  * glides around Point 0 (r = 3.65..9.6) in coherent fluid ribbons rather than noisy scatter.
  */
@@ -401,7 +401,7 @@ function createPointZeroStardust(): {
   points: THREE.Points;
   material: THREE.ShaderMaterial;
 } {
-  const count = 960;
+  const count = 540;
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const sizes = new Float32Array(count);
@@ -423,7 +423,7 @@ function createPointZeroStardust(): {
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
-    const isInnerHalo = i < 280;
+    const isInnerHalo = i < 160;
 
     if (isInnerHalo) {
       // Quiet Zero-Stillness shimmer just outside Paramecia's atmospheric rim
@@ -486,6 +486,7 @@ function createPointZeroStardust(): {
       uNoiseScale: { value: 0.21 },
       uTurbulenceAmp: { value: 0.34 },
       uFlowSpeed: { value: 0.11 },
+      uOpacity: { value: 0.31 },
     },
     vertexShader: `
       attribute float aSize;
@@ -525,12 +526,12 @@ function createPointZeroStardust(): {
         // Coherent Perlin luminance wave gently sweeps across ribbons instead of jittery flicker
         float wave = 0.5 + 0.5 * perlinPotential(rotated * (uNoiseScale * 0.9) + vec3(0.0, uTime * uFlowSpeed * 0.45, -uTime * uFlowSpeed * 0.6));
         vFlowCrest = wave;
-        vTwinkle = (0.76 + 0.24 * wave) * (0.92 + 0.08 * sin(uTime * 0.72 + aPhase));
-        vSpark = step(1.68, aSize);
+        vTwinkle = (0.78 + 0.22 * wave) * (0.94 + 0.06 * sin(uTime * 0.62 + aPhase));
+        vSpark = step(1.72, aSize);
 
         vec4 mvPosition = modelViewMatrix * vec4(flowed, 1.0);
-        gl_PointSize = aSize * uPixelRatio * (132.0 / max(7.0, -mvPosition.z));
-        gl_PointSize = clamp(gl_PointSize, 1.1, 12.2);
+        gl_PointSize = aSize * uPixelRatio * (142.0 / max(7.0, -mvPosition.z));
+        gl_PointSize = clamp(gl_PointSize, 1.15, 13.0);
         gl_Position = projectionMatrix * mvPosition;
       }
     `,
@@ -539,20 +540,21 @@ function createPointZeroStardust(): {
       varying float vTwinkle;
       varying float vSpark;
       varying float vFlowCrest;
+      uniform float uOpacity;
 
       void main() {
         vec2 uv = gl_PointCoord - vec2(0.5);
         float dist = length(uv);
         if (dist > 0.5) discard;
 
-        float radial = smoothstep(0.5, 0.05, dist);
-        float halo = pow(radial, 2.35);
+        float radial = smoothstep(0.5, 0.04, dist);
+        float halo = pow(radial, 2.55) * 0.82 + pow(radial, 1.45) * 0.18;
         float glint = (exp(-abs(uv.x) * 30.0) * exp(-abs(uv.y) * 6.5)
-                     + exp(-abs(uv.y) * 30.0) * exp(-abs(uv.x) * 6.5)) * 0.18 * vSpark;
+                     + exp(-abs(uv.y) * 30.0) * exp(-abs(uv.x) * 6.5)) * 0.12 * vSpark;
         float strength = clamp(halo + glint, 0.0, 1.0);
         vec3 crestTint = mix(vColor, vec3(1.0, 0.975, 0.9), vFlowCrest * 0.16);
-        vec3 col = mix(crestTint, vec3(1.0, 0.99, 0.95), pow(halo, 3.8) * 0.38 + glint * 0.3);
-        gl_FragColor = vec4(col, strength * vTwinkle * 0.46);
+        vec3 col = mix(crestTint, vec3(1.0, 0.99, 0.95), pow(halo, 3.8) * 0.34 + glint * 0.24);
+        gl_FragColor = vec4(col, strength * vTwinkle * uOpacity);
       }
     `,
     transparent: true,

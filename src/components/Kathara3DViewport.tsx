@@ -71,12 +71,6 @@ export function Kathara3DViewport({
     controllerRef.current = ctrl;
     registerCaptureRef.current(() => ctrl.capturePng());
 
-    if (selectedNodeId) {
-      const targetId = getCosmosPlanetByGateOrNode(selectedNodeId).id;
-      setSelectedPlanetId(targetId);
-      ctrl.focusPlanet(targetId);
-    }
-
     return () => {
       registerCaptureRef.current(null);
       ctrl.dispose();
@@ -85,6 +79,19 @@ export function Kathara3DViewport({
     // Mount WebGL stage exactly once
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const isInitialMountRef = useRef(true);
+  useEffect(() => {
+    const isInitial = isInitialMountRef.current;
+    isInitialMountRef.current = false;
+    if (!selectedNodeId) return;
+    const targetId = getCosmosPlanetByGateOrNode(selectedNodeId).id;
+    setSelectedPlanetId(targetId);
+    if (!isInitial) {
+      setShowCard(true);
+    }
+    controllerRef.current?.focusPlanet(targetId);
+  }, [selectedNodeId]);
 
   useEffect(() => {
     controllerRef.current?.updateOptions(options);

@@ -225,7 +225,7 @@ export function createPerlinAtmosphericStardust(
       uBaseOpacity: { value: opts.baseOpacity },
       uPointScale: { value: opts.pointScale },
       uMaxPointSize: { value: opts.maxPointSize },
-      uCoreHighlight: { value: opts.lightBackdrop ? 0.18 : 0.42 },
+      uCoreHighlight: { value: opts.lightBackdrop ? 0.14 : 0.34 },
     },
     vertexShader: `
       attribute float aSize;
@@ -263,7 +263,7 @@ export function createPerlinAtmosphericStardust(
         // Optional graceful vertical circulation with soft wrap fade at top/bottom
         float normY = fract((basePos.y - uMinY + uTime * uVerticalDrift) / uSpanY);
         basePos.y = uMinY + normY * uSpanY;
-        vEdgeFade = smoothstep(0.0, 0.14, normY) * smoothstep(1.0, 0.86, normY);
+        vEdgeFade = smoothstep(0.0, 0.16, normY) * smoothstep(1.0, 0.84, normY);
 
         // Divergence-free 3D Perlin curl turbulence displacement (low noise, high coherence)
         vec3 curl = perlinCurlField(basePos, uTime, uNoiseScale, uFlowSpeed);
@@ -271,7 +271,7 @@ export function createPerlinAtmosphericStardust(
 
         // Coherent Perlin flow wave modulates brightness gently instead of frantic random flicker
         float wave = 0.5 + 0.5 * perlinPotential(basePos * (uNoiseScale * 0.85) + vec3(0.0, -uTime * uFlowSpeed * 0.7, uTime * uFlowSpeed * 0.5));
-        vFlowShimmer = (0.74 + 0.26 * wave) * (0.9 + 0.1 * sin(uTime * 0.65 + aPhase));
+        vFlowShimmer = (0.78 + 0.22 * wave) * (0.94 + 0.06 * sin(uTime * 0.55 + aPhase));
 
         vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
         gl_PointSize = aSize * uPixelRatio * (uPointScale / max(6.0, -mvPosition.z));
@@ -291,10 +291,10 @@ export function createPerlinAtmosphericStardust(
         float dist = length(uv);
         if (dist > 0.5) discard;
 
-        // Velvety Gaussian-like soft mote profile
-        float radial = smoothstep(0.5, 0.04, dist);
-        float halo = pow(radial, 2.2);
-        vec3 col = mix(vColor, vec3(1.0, 0.985, 0.94), pow(radial, 4.0) * uCoreHighlight);
+        // Velvety dual-layer Gaussian halo preserves ethereal mist at lower particle density
+        float radial = smoothstep(0.5, 0.03, dist);
+        float halo = pow(radial, 2.55) * 0.82 + pow(radial, 1.45) * 0.18;
+        vec3 col = mix(vColor, vec3(1.0, 0.985, 0.94), pow(radial, 4.2) * uCoreHighlight);
         float alpha = halo * vFlowShimmer * vEdgeFade * uBaseOpacity;
         if (alpha < 0.004) discard;
         gl_FragColor = vec4(col, alpha);

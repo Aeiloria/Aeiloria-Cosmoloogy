@@ -139,6 +139,10 @@ export default function App() {
 
   // Global Cmd+K / Ctrl+K shortcut for Quick-Jump Command Palette
   useEffect(() => {
+    if (activeView === 'game') {
+      setPaletteOpen(false);
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -147,7 +151,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [activeView]);
 
   useEffect(() => {
     const handleQuotaExceeded = () => setMapsQuotaExceeded(true);
@@ -359,9 +363,11 @@ export default function App() {
   // Full-Viewport Game Shell (Zero Website Navbar or Footer)
   if (activeView === 'game') {
     return (
-      <Suspense fallback={<ViewportFallback label="Loading Paramecia Drift 3D" />}>
-        <ParameciaDriftGame onOpenAtlas={() => handleSelectView('galaxy3d')} />
-      </Suspense>
+      <ErrorBoundary resetKey="game" onResetHome={() => handleSelectView('galaxy3d')}>
+        <Suspense fallback={<ViewportFallback label="Loading Paramecia Drift 3D" />}>
+          <ParameciaDriftGame onOpenAtlas={() => handleSelectView('galaxy3d')} />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
@@ -660,7 +666,11 @@ export default function App() {
         <AtlasChatDrawer
           isOpen={chatOpen}
           onToggle={() => setChatOpen((prev) => !prev)}
-          activeContextLabel={navItems.find((item) => item.id === activeView)?.label}
+          disableEscape={paletteOpen}
+          activeContextLabel={
+            navItems.find((item) => item.id === activeView)?.label ??
+            (activeView === 'emberstates' ? 'Emberstates Plan' : undefined)
+          }
         />
       </Suspense>
 
